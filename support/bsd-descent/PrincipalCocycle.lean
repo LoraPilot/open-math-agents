@@ -101,6 +101,10 @@ theorem inv₀ (b : (homogeneousCochains X).X 0) (g x : G) :
     X.ρ g (b.1 (g⁻¹ * x)) = b.1 x :=
   DFunLike.congr_fun (b.2 g) x
 
+theorem inv₁ (s : (homogeneousCochains X).X 1) (g x y : G) :
+    X.ρ g (s.1 (g⁻¹ * x) (g⁻¹ * y)) = s.1 x y :=
+  DFunLike.congr_fun (DFunLike.congr_fun (s.2 g) x) y
+
 theorem d₀_apply (b : (homogeneousCochains X).X 0) (x y : G) :
     (((homogeneousCochains X).d 0 1).hom b).1 x y = b.1 y - b.1 x := by
   rw [homogeneousCochains.d_apply]
@@ -117,6 +121,9 @@ noncomputable def inhom (z : cocycles X 1) : G → X :=
 
 variable {X}
 
+theorem continuous_inhom (z : cocycles X 1) : Continuous (inhom X z) :=
+  (((homogeneousCochains X).iCycles 1 z).1 1).continuous
+
 theorem cochain_eq (z : cocycles X 1) (x y : G) :
     ((homogeneousCochains X).iCycles 1 z).1 x y = inhom X z y - inhom X z x := by
   have h := d_iCycles (homogeneousCochains X) 1 z
@@ -126,6 +133,16 @@ theorem cochain_eq (z : cocycles X 1) (x y : G) :
   rw [h3] at h2
   show _ = ((homogeneousCochains X).iCycles 1 z).1 1 y - ((homogeneousCochains X).iCycles 1 z).1 1 x
   exact (sub_eq_zero.mp h2.symm)
+
+theorem inhom_mul (z : cocycles X 1) (σ τ : G) :
+    inhom X z (σ * τ) = inhom X z σ + X.ρ σ (inhom X z τ) := by
+  have h1 := cochain_eq z σ (σ * τ)
+  have h2 := inv₁ X ((homogeneousCochains X).iCycles 1 z) σ σ (σ * τ)
+  rw [inv_mul_cancel, inv_mul_cancel_left] at h2
+  rw [h1] at h2
+  show _ = _ + X.ρ σ (((homogeneousCochains X).iCycles 1 z).1 1 τ)
+  rw [h2]
+  abel
 
 theorem inhom_of_π_eq_zero (z : cocycles X 1) (h : π X 1 z = 0) :
     ∃ a : X, ∀ σ, inhom X z σ = X.ρ σ a - a := by
