@@ -27,7 +27,7 @@ private theorem orbit_continuous {K : Type} [Field K] (E : WeierstrassCurve.Affi
     rw [Point.some.injEq]; exact ⟨sx,sy⟩
 
 open TopRep ContRepresentation in
-private theorem subtract_principal {K : Type} [Field K] (E : WeierstrassCurve.Affine K)
+theorem subtract_principal {K : Type} [Field K] (E : WeierstrassCurve.Affine K)
     (z : cocycles E.galoisRepresentation 1) (P : E.galoisRepresentation) :
     ∃ z' : cocycles E.galoisRepresentation 1, π _ 1 z' = π _ 1 z ∧
       ∀ g, DescentPrincipal.inhom _ z' g =
