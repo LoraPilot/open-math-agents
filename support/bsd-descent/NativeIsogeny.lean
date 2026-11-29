@@ -7,14 +7,14 @@ open scoped Classical
 
 private abbrev C := AlgebraicClosure ℚ
 
-private noncomputable def castPoints {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K}
+noncomputable def castPoints {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K}
     (e : U=V) : U.Point ≃+ V.Point := by subst V; exact AddEquiv.refl _
 
 private theorem cast_some {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K} (e : U=V)
     (x y : K) (h : U.Nonsingular x y) :
     castPoints e (.some x y h) = .some x y (e ▸ h) := by subst V; rfl
 
-private theorem srcCurve (a : ℚ) : (curve a).baseChange C = curve (a : C) := by
+theorem srcCurve (a : ℚ) : (curve a).baseChange C = curve (a : C) := by
   ext <;> simp [curve,WeierstrassCurve.baseChange,WeierstrassCurve.map]
 
 private theorem dstCurve (a : ℚ) : (curve (-4*a)).baseChange C = curve (-4*(a : C)) := by
@@ -25,7 +25,7 @@ noncomputable def geometricHom (a : ℚ) (ha : a ≠ 0) :
   (castPoints (dstCurve a).symm).toAddMonoidHom.comp
     ((twoIsogenyHom (a : C) (by exact_mod_cast ha)).comp (castPoints (srcCurve a)).toAddMonoidHom)
 
-private theorem geometric_some (a : ℚ) (ha : a ≠ 0) (x y : C)
+theorem geometric_some (a : ℚ) (ha : a ≠ 0) (x y : C)
     (h : ((curve a).baseChange C).Nonsingular x y) (hx : x ≠ 0) :
     ∃ h', geometricHom a ha (.some x y h) =
       .some (imageX (a : C) x) (imageY (a : C) x y) h' := by

@@ -19,7 +19,7 @@ noncomputable def isogenyMorphism (a : ℚ) (ha : a ≠ 0) :
 noncomputable def isogenyH1 (a : ℚ) (ha : a ≠ 0) :=
   ContinuousCohomology.map (X := (curve a).galoisRepresentation) (Y := (curve (-4*a)).galoisRepresentation) (ContinuousMonoidHom.id G) (isogenyMorphism a ha) 1
 
-private theorem inhom_map {X Y : TopRep.{0} ℤ G} (f : X ⟶ Y) (z : cocycles X 1) (g : G) :
+theorem inhom_map {X Y : TopRep.{0} ℤ G} (f : X ⟶ Y) (z : cocycles X 1) (g : G) :
     DescentPrincipal.inhom Y (cocyclesMap (ContinuousMonoidHom.id G) f 1 z) g =
       f.hom (DescentPrincipal.inhom X z g) := by
   have h := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i

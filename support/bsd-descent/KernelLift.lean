@@ -52,8 +52,8 @@ private theorem subtract_principal {K : Type} [Field K] (E : WeierstrassCurve.Af
     change _ - (X.ρ g P - X.ρ 1 P) = _
     simp [X]
 
-theorem sha_isogeny_kernel_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
-    (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
+theorem sha_isogeny_kernel_zero_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (b : ℤ) (hb : (b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2) ∨ b = 16*(-(p : ℤ)^2))
     (S : (curve (-(b : ℚ)/4)).tateShafarevich)
     (z : cocycles (curve (-(b : ℚ)/4)).galoisRepresentation 1)
     (rep : π _ 1 z = S.val)
@@ -68,10 +68,25 @@ theorem sha_isogeny_kernel_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
   obtain ⟨Q,hQ⟩ := principal
   obtain ⟨P,rfl⟩ := surj Q
   obtain ⟨z',hz',h⟩ := subtract_principal _ z P
-  apply sha_kernel_valued_zero p hp b hb S z' (hz'.trans rep) hT
+  apply sha_kernel_valued_zero_scaled p hp b hb S z' (hz'.trans rep) hT
   intro g
   apply ker
   erw [h,map_sub,map_sub,equiv,hQ,sub_self]
+
+theorem sha_isogeny_kernel_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
+    (S : (curve (-(b : ℚ)/4)).tateShafarevich)
+    (z : cocycles (curve (-(b : ℚ)/4)).galoisRepresentation 1)
+    (rep : π _ 1 z = S.val)
+    (hT : ((curve (-(b : ℚ)/4)).baseChange (AlgebraicClosure ℚ)).Nonsingular 0 0)
+    {B : Type*} [AddCommGroup B]
+    (φ : ((curve (-(b : ℚ)/4)).baseChange (AlgebraicClosure ℚ)).Point →+ B)
+    (surj : Function.Surjective φ)
+    (ker : ∀ P, φ P = 0 → P=0 ∨ P=Point.some 0 0 hT)
+    (act : Field.absoluteGaloisGroup ℚ → B → B)
+    (equiv : ∀ g P, φ ((curve (-(b : ℚ)/4)).galoisRepresentation.ρ g P) = act g (φ P))
+    (principal : ∃ Q : B, ∀ g, φ (DescentPrincipal.inhom _ z g) = act g Q - Q) : S=0 :=
+  sha_isogeny_kernel_zero_scaled p hp b (Or.inl hb) S z rep hT φ surj ker act equiv principal
 
 end IsogenyFiber
 #print axioms IsogenyFiber.sha_isogeny_kernel_zero

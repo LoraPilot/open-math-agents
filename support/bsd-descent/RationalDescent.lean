@@ -55,5 +55,20 @@ theorem rational_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
   · obtain rfl := c H
     exact ⟨1,0,1,Or.inl one_ne_zero,by norm_num [CongruentOne.cover]⟩
 
+/-- A fourth-power change of the quartic coefficient rescales its second coordinate. -/
+theorem scale_sixteen (K : Type*) [Field K] [CharZero K] (b : ℤ) (r : ℚ) :
+    RationalPoint K (16*b) r ↔ RationalPoint K b r := by
+  constructor
+  · rintro ⟨u,v,w,huv,h⟩
+    refine ⟨u,2*v,w,huv.imp id (mul_ne_zero (by norm_num)),?_⟩
+    unfold CongruentOne.cover at *
+    push_cast at h
+    linear_combination h
+  · rintro ⟨u,v,w,huv,h⟩
+    refine ⟨u,v/2,w,huv.imp id (fun hv => div_ne_zero hv (by norm_num)),?_⟩
+    unfold CongruentOne.cover at *
+    push_cast
+    linear_combination h
+
 end TwistCertificate
 #print axioms TwistCertificate.rational_descent

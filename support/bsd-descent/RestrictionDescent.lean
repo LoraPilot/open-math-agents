@@ -67,8 +67,8 @@ private theorem transport_quartic {K F : Type*} [Field K] [CharZero K] [Field F]
 
 open NumberField IsDedekindDomain in
 set_option maxHeartbeats 1500000 in
-theorem sha_quadratic_kernel (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
-    (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
+theorem sha_quadratic_kernel_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (b : ℤ) (hb : (b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2) ∨ b = 16*(-(p : ℤ)^2))
     (r : ℚ) (hr : r ≠ 0) (t : AlgebraicClosure ℚ) (ht : t^2=(r : AlgebraicClosure ℚ))
     (S : (curve (-(b : ℚ)/4)).tateShafarevich)
     (z : cocycles (curve (-(b : ℚ)/4)).galoisRepresentation 1)
@@ -76,7 +76,7 @@ theorem sha_quadratic_kernel (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
     (hT : ((curve (-(b : ℚ)/4)).baseChange (AlgebraicClosure ℚ)).Nonsingular 0 0)
     (hz : ∀ σ : Field.absoluteGaloisGroup ℚ, DescentPrincipal.inhom _ z σ =
       if σ.toAlgHom t=t then 0 else Point.some 0 0 hT) : S = 0 := by
-  apply sha_character_zero p hp b hb r hr t ht S z rep hT hz
+  apply sha_character_zero_scaled p hp b hb r hr t ht S z rep hT hz
   · let f := algebraMap ℚ Rat.infinitePlace.Completion
     let : CharZero Rat.infinitePlace.Completion := (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).charZero
     apply transport_quartic (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)
@@ -94,6 +94,17 @@ theorem sha_quadratic_kernel (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
     rw [rep]
     exact (ContinuousCohomology.mem_tateShafarevich _ _ _ _).mp S.property.2
       ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm prime)
+
+theorem sha_quadratic_kernel (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
+    (r : ℚ) (hr : r ≠ 0) (t : AlgebraicClosure ℚ) (ht : t^2=(r : AlgebraicClosure ℚ))
+    (S : (curve (-(b : ℚ)/4)).tateShafarevich)
+    (z : cocycles (curve (-(b : ℚ)/4)).galoisRepresentation 1)
+    (rep : π _ 1 z = S.val)
+    (hT : ((curve (-(b : ℚ)/4)).baseChange (AlgebraicClosure ℚ)).Nonsingular 0 0)
+    (hz : ∀ σ : Field.absoluteGaloisGroup ℚ, DescentPrincipal.inhom _ z σ =
+      if σ.toAlgHom t=t then 0 else Point.some 0 0 hT) : S = 0 :=
+  sha_quadratic_kernel_scaled p hp b (Or.inl hb) r hr t ht S z rep hT hz
 
 end IsogenyFiber
 #print axioms IsogenyFiber.local_quartic_of_restriction
