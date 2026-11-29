@@ -9,7 +9,7 @@ open ContinuousCohomology WeierstrassCurve NumberField CategoryTheory
 open BSDResearch BSDResearch.TwoDescent
 open scoped Classical
 
-private theorem geometric_half (E : Affine ℚ) [E.IsElliptic] :
+theorem geometric_half (E : Affine ℚ) [E.IsElliptic] :
     ∀ P : E.galoisRepresentation, ∃ Q : E.galoisRepresentation, Q+Q=P := by
   let C := AlgebraicClosure ℚ
   change ∀ P : (E.baseChange C).Point, ∃ Q : (E.baseChange C).Point, Q+Q=P
