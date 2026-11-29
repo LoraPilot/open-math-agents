@@ -41,6 +41,29 @@ private theorem two_detect (E : Affine ℚ) [E.IsElliptic] :
   rw [rep,split c (by simpa using hc) k.val k.property,map_zero,add_zero] at mul
   exact ((congrArg c.val hk).trans mul).symm.trans hout
 
+theorem two_test_of_no_growth (E : Affine ℚ) (W : Finset G) (n : ℕ) (noGrowth : NoGrowthAt E n) :
+    TwoTest E W n := by
+  intro c hc
+  obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  let s : E.tateShafarevich := ⟨π _ 1 z,hz⟩
+  have annihilate (g : G) : (2^(n+1) : ℕ) • c.val g = 0 :=
+    congrArg (fun a : selmerCocycles E => a.val g) hc
+  have big : (2^(n+1) : ℕ) • s = 0 := by
+    apply Subtype.ext
+    change _ • (π _ 1 z) = 0
+    rw [← map_nsmul]
+    apply DescentPrincipal.π_eq_zero_of_inhom _ 0
+    intro g; rw [inhom_multiple,rep,annihilate,map_zero,sub_zero]
+  have small : π _ 1 ((2^n : ℕ) • z) = 0 := by
+    rw [map_nsmul]; exact congrArg Subtype.val (noGrowth s big)
+  obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero _ small
+  have eq (g : G) : (2^n : ℕ) • c.val g = (X E).ρ g Q - Q := by
+    simpa only [inhom_multiple,rep] using hQ g
+  refine ⟨Q,fun g => ?_,fun g _ => eq g⟩
+  apply sub_eq_zero.mp
+  rw [map_nsmul,← nsmul_sub,← eq,← mul_smul,← pow_succ',annihilate]
+
+
 theorem exact_two_test (E : Affine ℚ) [E.IsElliptic] :
     ∃ W : Finset G, ∀ n, TwoTest E W n ↔ NoGrowthAt E n := by
   obtain ⟨W,detect⟩ := two_detect E
@@ -73,25 +96,7 @@ theorem exact_two_test (E : Affine ℚ) [E.IsElliptic] :
     change (2^n : ℕ) • s.val = 0
     rw [← rep,← map_nsmul]
     exact hw.symm.trans cl
-  · intro noGrowth c hc
-    obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp c.property
-    let s : E.tateShafarevich := ⟨π _ 1 z,hz⟩
-    have annihilate (g : G) : (2^(n+1) : ℕ) • c.val g = 0 :=
-      congrArg (fun a : selmerCocycles E => a.val g) hc
-    have big : (2^(n+1) : ℕ) • s = 0 := by
-      apply Subtype.ext
-      change _ • (π _ 1 z) = 0
-      rw [← map_nsmul]
-      apply DescentPrincipal.π_eq_zero_of_inhom _ 0
-      intro g; rw [inhom_multiple,rep,annihilate,map_zero,sub_zero]
-    have small : π _ 1 ((2^n : ℕ) • z) = 0 := by
-      rw [map_nsmul]; exact congrArg Subtype.val (noGrowth s big)
-    obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero _ small
-    have eq (g : G) : (2^n : ℕ) • c.val g = (X E).ρ g Q - Q := by
-      simpa only [inhom_multiple,rep] using hQ g
-    refine ⟨Q,fun g => ?_,fun g _ => eq g⟩
-    apply sub_eq_zero.mp
-    rw [map_nsmul,← nsmul_sub,← eq,← mul_smul,← pow_succ',annihilate]
+  · exact two_test_of_no_growth E W n
 
 noncomputable def DyadicLayer (E : Affine ℚ) (n : ℕ) : AddSubgroup E.tateShafarevich :=
   (nsmulAddMonoidHom (α := E.tateShafarevich) (2^n)).ker
