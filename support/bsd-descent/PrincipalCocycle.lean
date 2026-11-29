@@ -39,6 +39,52 @@ theorem iCycles_toCycles (b : K.X i) :
 theorem homologyπ_toCycles (b : K.X i) : K.homologyπ (i + 1) (K.toCycles i (i + 1) b) = 0 :=
   ConcreteCategory.congr_hom (K.toCycles_comp_homologyπ i (i + 1)) b
 
+section
+
+variable (e' : K.homology (i + 1) ≅ TopModuleCat.coker (K.toCycles i (i + 1)))
+  (he' : CategoryStruct.comp (K.homologyπ (i + 1)) e'.hom =
+    TopModuleCat.cokerπ (K.toCycles i (i + 1)))
+
+include he' in
+private theorem surj_aux : Function.Surjective (K.homologyπ (i + 1)) := by
+  intro x
+  obtain ⟨z, hz⟩ := TopModuleCat.cokerπ_surjective (K.toCycles i (i + 1)) (e'.hom x)
+  refine ⟨z, ?_⟩
+  have h1 : e'.hom (K.homologyπ (i + 1) z) = e'.hom x := (ConcreteCategory.congr_hom he' z).trans hz
+  calc K.homologyπ (i + 1) z = e'.inv (e'.hom (K.homologyπ (i + 1) z)) := by
+        rw [← ConcreteCategory.comp_apply e'.hom, e'.hom_inv_id, ConcreteCategory.id_apply]
+    _ = e'.inv (e'.hom x) := by rw [h1]
+    _ = x := by rw [← ConcreteCategory.comp_apply, e'.hom_inv_id, ConcreteCategory.id_apply]
+
+include he' in
+private theorem zero_aux (z : K.cycles (i + 1)) (h : K.homologyπ (i + 1) z = 0) :
+    ∃ b : K.X i, K.toCycles i (i + 1) b = z := by
+  have h1 : (K.toCycles i (i + 1)).hom.range.mkQ z = e'.hom (K.homologyπ (i + 1) z) :=
+    (ConcreteCategory.congr_hom he' z).symm
+  rw [h, map_zero] at h1
+  have h2 : z ∈ (K.toCycles i (i + 1)).hom.range := (Submodule.Quotient.mk_eq_zero _).mp h1
+  exact h2
+
+end
+
+private noncomputable def cokerIso :
+    K.homology (i + 1) ≅ TopModuleCat.coker (K.toCycles i (i + 1)) :=
+  IsColimit.coconePointUniqueUpToIso (K.homologyIsCokernel i (i + 1) (by simp))
+    (TopModuleCat.isColimitCoker (K.toCycles i (i + 1)))
+
+private theorem cokerIso_spec :
+    CategoryStruct.comp (K.homologyπ (i + 1)) (cokerIso K i).hom =
+      TopModuleCat.cokerπ (K.toCycles i (i + 1)) :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom (K.homologyIsCokernel i (i + 1) (by simp))
+    (TopModuleCat.isColimitCoker (K.toCycles i (i + 1))) WalkingParallelPair.one
+
+theorem homologyπ_surjective : Function.Surjective (K.homologyπ (i + 1)) :=
+  surj_aux K i _ (cokerIso_spec K i)
+
+theorem exists_toCycles_of_homologyπ_eq_zero (z : K.cycles (i + 1))
+    (h : K.homologyπ (i + 1) z = 0) : ∃ b : K.X i, K.toCycles i (i + 1) b = z :=
+  zero_aux K i _ (cokerIso_spec K i) z h
+
 end Complex
 
 section Rep
@@ -50,6 +96,10 @@ variable {k : Type u} {G H : Type v} [Ring k] [TopologicalSpace k]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 variable (X : TopRep k G)
+
+theorem inv₀ (b : (homogeneousCochains X).X 0) (g x : G) :
+    X.ρ g (b.1 (g⁻¹ * x)) = b.1 x :=
+  DFunLike.congr_fun (b.2 g) x
 
 theorem d₀_apply (b : (homogeneousCochains X).X 0) (x y : G) :
     (((homogeneousCochains X).d 0 1).hom b).1 x y = b.1 y - b.1 x := by
@@ -76,6 +126,19 @@ theorem cochain_eq (z : cocycles X 1) (x y : G) :
   rw [h3] at h2
   show _ = ((homogeneousCochains X).iCycles 1 z).1 1 y - ((homogeneousCochains X).iCycles 1 z).1 1 x
   exact (sub_eq_zero.mp h2.symm)
+
+theorem inhom_of_π_eq_zero (z : cocycles X 1) (h : π X 1 z = 0) :
+    ∃ a : X, ∀ σ, inhom X z σ = X.ρ σ a - a := by
+  obtain ⟨b, hb⟩ := exists_toCycles_of_homologyπ_eq_zero (homogeneousCochains X) 0 z h
+  refine ⟨b.1 1, fun σ ↦ ?_⟩
+  have h1 : (homogeneousCochains X).iCycles 1 z = (homogeneousCochains X).d 0 1 b := by
+    rw [← hb]
+    exact iCycles_toCycles _ 0 b
+  have h2 := inv₀ X b σ σ
+  rw [inv_mul_cancel] at h2
+  show ((homogeneousCochains X).iCycles 1 z).1 1 σ = _
+  rw [h1, h2]
+  exact d₀_apply X b 1 σ
 
 theorem π_eq_zero_of_inhom (z : cocycles X 1) (a : X) (h : ∀ σ, inhom X z σ = X.ρ σ a - a) :
     π X 1 z = 0 := by
@@ -104,6 +167,39 @@ theorem π_eq_zero_of_inhom (z : cocycles X 1) (a : X) (h : ∀ σ, inhom X z σ
     abel
   rw [← hb]
   exact homologyπ_toCycles _ 0 b
+
+theorem π_one_surjective (X : TopRep k G) (x : continuousCohomology 1 X) :
+    ∃ z : cocycles X 1, π X 1 z = x :=
+  homologyπ_surjective (homogeneousCochains X) 0 x
+
+variable (φ : H →ₜ* G)
+
+theorem map_π (z : cocycles X 1) :
+    ContinuousCohomology.map φ (𝟙 (res (φ : H →* G) X)) 1 (π X 1 z) =
+      π (res (φ : H →* G) X) 1 (cocyclesMap φ (𝟙 (res (φ : H →* G) X)) 1 z) :=
+  ConcreteCategory.congr_hom (π_map φ (𝟙 (res (φ : H →* G) X)) 1) z
+
+/-- Restriction is precomposition on inhomogeneous cocycles. -/
+theorem inhom_cocyclesMap (z : cocycles X 1) (τ : H) :
+    inhom (res (φ : H →* G) X) (cocyclesMap φ (𝟙 (res (φ : H →* G) X)) 1 z) τ =
+      inhom X z (φ τ) := by
+  have h := ConcreteCategory.congr_hom
+    (HomologicalComplex.cyclesMap_i (cochainsMap φ (𝟙 (res (φ : H →* G) X))) 1) z
+  show ((homogeneousCochains (res (φ : H →* G) X)).iCycles 1
+    (cocyclesMap φ (𝟙 (res (φ : H →* G) X)) 1 z)).1 1 τ = _
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
+  rw [h]
+  show ((homogeneousCochains X).iCycles 1 z).1 (φ 1) (φ τ) = _
+  rw [map_one]
+  rfl
+
+/-- If the restriction of the class of `z` along `φ` vanishes, then `inhom z ∘ φ` is principal. -/
+theorem inhom_of_map_eq_zero (z : cocycles X 1)
+    (h : ContinuousCohomology.map φ (𝟙 (res (φ : H →* G) X)) 1 (π X 1 z) = 0) :
+    ∃ a : X, ∀ τ : H, inhom X z (φ τ) = X.ρ (φ τ) a - a := by
+  rw [map_π] at h
+  obtain ⟨a, ha⟩ := inhom_of_π_eq_zero _ h
+  exact ⟨a, fun τ ↦ (inhom_cocyclesMap φ z τ).symm.trans (ha τ)⟩
 
 end Rep
 end DescentPrincipal
