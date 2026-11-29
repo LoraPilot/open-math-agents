@@ -1,0 +1,139 @@
+import DyadicRepresentatives
+import Mathlib.FieldTheory.Perfect
+
+/-! An exact finite test, valid for every rational elliptic curve, for growth from
+one dyadic layer to the next. Only the test domain at level two is fixed; the
+input Selmer cocycles at higher depth still have to be determined. -/
+
+namespace DyadicDescent
+open WeierstrassCurve ContinuousCohomology
+open scoped Classical
+private abbrev G := Field.absoluteGaloisGroup ℚ
+private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
+
+def TwoTest (E : Affine ℚ) (W : Finset G) (n : ℕ) : Prop :=
+  ∀ c : selmerCocycles E, (2^(n+1) : ℕ) • c = 0 →
+    ∃ Q : X E, (∀ g : G, (X E).ρ g (2 • Q) = 2 • Q) ∧
+      ∀ g ∈ W, (2^n : ℕ) • c.val g = (X E).ρ g Q - Q
+
+def NoGrowthAt (E : Affine ℚ) (n : ℕ) : Prop :=
+  ∀ s : E.tateShafarevich, (2^(n+1) : ℕ) • s = 0 → (2^n : ℕ) • s = 0
+
+private theorem closure_galois (K : Type) [Field K] [CharZero K] : IsGalois K (AlgebraicClosure K) := IsGalois.mk
+
+private theorem two_detect (E : Affine ℚ) [E.IsElliptic] :
+    ∃ W : Finset G, ∀ c : selmerCocycles E, 2 • c = 0 →
+      (∀ g ∈ W, c.val g=0) → ∀ g, c.val g=0 := by
+  classical
+  obtain ⟨N,hN,_,split⟩ := common_dyadic_splitting_field E 1
+  let : FiniteDimensional ℚ N := hN
+  let : IsGalois ℚ (AlgebraicClosure ℚ) := closure_galois ℚ
+  let : Finite (G ⧸ N.fixingSubgroup) := Nat.finite_of_card_ne_zero (by
+    change N.fixingSubgroup.index ≠ 0
+    rw [← IntermediateField.finrank_eq_fixingSubgroup_index]; exact Module.finrank_pos.ne')
+  let := Fintype.ofFinite (G ⧸ N.fixingSubgroup)
+  refine ⟨Finset.univ.image (fun q : G ⧸ N.fixingSubgroup => q.out),fun c hc hW g => ?_⟩
+  obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  let q : G ⧸ N.fixingSubgroup := QuotientGroup.mk g
+  have hout := hW q.out (Finset.mem_image.mpr ⟨q,Finset.mem_univ _,rfl⟩)
+  obtain ⟨k,hk⟩ := QuotientGroup.mk_out_eq_mul N.fixingSubgroup g
+  have mul := DescentPrincipal.inhom_mul z g k.val
+  rw [rep,split c (by simpa using hc) k.val k.property,map_zero,add_zero] at mul
+  exact ((congrArg c.val hk).trans mul).symm.trans hout
+
+theorem exact_two_test (E : Affine ℚ) [E.IsElliptic] :
+    ∃ W : Finset G, ∀ n, TwoTest E W n ↔ NoGrowthAt E n := by
+  obtain ⟨W,detect⟩ := two_detect E
+  refine ⟨W,fun n => ⟨?_,?_⟩⟩
+  · intro test s hs
+    obtain ⟨z,rep,hz⟩ := dyadic_representative E s (n+1) hs
+    let c : selmerCocycles E := ⟨DescentPrincipal.inhom _ z,
+      (mem_selmerCocycles E _).mpr ⟨z,rep.symm ▸ s.property,rfl⟩⟩
+    have tors (g : G) : (2^(n+1) : ℕ) • c.val g = 0 := by
+      change _ • DescentPrincipal.inhom _ z g = 0
+      rw [← inhom_multiple,hz]; unfold DescentPrincipal.inhom; rw [map_zero]; rfl
+    obtain ⟨Q,hQ,atW⟩ := test c (by apply Subtype.ext; funext g; exact tors g)
+    let t := (2^n : ℕ) • z
+    obtain ⟨w,hw,hg⟩ := IsogenyFiber.subtract_principal E t Q
+    have mem : π _ 1 t ∈ E.tateShafarevich := by
+      change π _ 1 ((2^n : ℕ) • z) ∈ _
+      rw [map_nsmul,rep]; exact E.tateShafarevich.nsmul_mem s.property _
+    let v : selmerCocycles E := ⟨DescentPrincipal.inhom _ w,
+      (mem_selmerCocycles E _).mpr ⟨w,hw.symm ▸ mem,rfl⟩⟩
+    have val (g : G) : v.val g = (2^n : ℕ) • c.val g - ((X E).ρ g Q - Q) := by
+      exact (hg g).trans (congrArg (· - ((X E).ρ g Q - Q)) (inhom_multiple E z _ g))
+    have vanish := detect v (by
+      apply Subtype.ext; funext g
+      change 2 • v.val g = 0
+      rw [val,nsmul_sub,nsmul_sub,← map_nsmul,hQ,sub_self,sub_zero,← mul_smul,← pow_succ']
+      exact tors g) (fun g h => by rw [val,atW g h,sub_self])
+    have cl := DescentPrincipal.π_eq_zero_of_inhom w 0 (fun g => by
+      rw [map_zero,sub_zero]; exact vanish g)
+    apply Subtype.ext
+    change (2^n : ℕ) • s.val = 0
+    rw [← rep,← map_nsmul]
+    exact hw.symm.trans cl
+  · intro noGrowth c hc
+    obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp c.property
+    let s : E.tateShafarevich := ⟨π _ 1 z,hz⟩
+    have annihilate (g : G) : (2^(n+1) : ℕ) • c.val g = 0 :=
+      congrArg (fun a : selmerCocycles E => a.val g) hc
+    have big : (2^(n+1) : ℕ) • s = 0 := by
+      apply Subtype.ext
+      change _ • (π _ 1 z) = 0
+      rw [← map_nsmul]
+      apply DescentPrincipal.π_eq_zero_of_inhom _ 0
+      intro g; rw [inhom_multiple,rep,annihilate,map_zero,sub_zero]
+    have small : π _ 1 ((2^n : ℕ) • z) = 0 := by
+      rw [map_nsmul]; exact congrArg Subtype.val (noGrowth s big)
+    obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero _ small
+    have eq (g : G) : (2^n : ℕ) • c.val g = (X E).ρ g Q - Q := by
+      simpa only [inhom_multiple,rep] using hQ g
+    refine ⟨Q,fun g => ?_,fun g _ => eq g⟩
+    apply sub_eq_zero.mp
+    rw [map_nsmul,← nsmul_sub,← eq,← mul_smul,← pow_succ',annihilate]
+
+noncomputable def DyadicLayer (E : Affine ℚ) (n : ℕ) : AddSubgroup E.tateShafarevich :=
+  (nsmulAddMonoidHom (α := E.tateShafarevich) (2^n)).ker
+
+private theorem layer_increasing (E : Affine ℚ) {i j : ℕ} (h : i≤j) :
+    DyadicLayer E i ≤ DyadicLayer E j :=
+  fun _ hx => OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.pow_smul_eq_zero_of_le h hx
+
+private theorem no_growth_persists (E : Affine ℚ) (n : ℕ) (h : NoGrowthAt E n)
+    (i : ℕ) (hi : n ≤ i) : DyadicLayer E i = DyadicLayer E n := by
+  apply le_antisymm _ (layer_increasing _ hi)
+  induction i, hi using Nat.le_induction with
+  | base => exact le_rfl
+  | succ i hi ih =>
+    intro S hS
+    have hd : (2 : ℕ) • S ∈ DyadicLayer E i := by
+      change (2^i : ℕ) • (2 • S) = 0
+      rw [← mul_smul,← pow_succ]; exact hS
+    apply h
+    rw [pow_succ (2 : ℕ) n,mul_smul]; exact ih hd
+
+/-- Without any hypothesis on the torsion representation, the same finite list
+works at every depth. A pass at n yields stabilization starting at n. -/
+theorem stabilization_iff_eventual_two_test (E : Affine ℚ) [E.IsElliptic] :
+    ∃ W : Finset G, ∀ N : ℕ, TwoTest E W N ↔
+      ∀ n ≥ N, Nat.card (DyadicLayer E n) ≠ 0 ∧
+        Nat.card (DyadicLayer E (n+1)) = Nat.card (DyadicLayer E n) := by
+  obtain ⟨W,hW⟩ := exact_two_test E
+  have fin (n : ℕ) : Finite (DyadicLayer E n) := Set.finite_coe_iff.mpr
+    (OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.layer_finite (Set.finite_coe_iff.mp (OMA.solution E)) n)
+  refine ⟨W,fun N => (hW N).trans ⟨?_,?_⟩⟩
+  · intro pass n hn
+    rw [no_growth_persists E N pass n hn,no_growth_persists E N pass (n+1) (hn.trans n.le_succ)]
+    let : Finite (DyadicLayer E N) := fin N
+    exact ⟨Nat.card_pos.ne',rfl⟩
+  · intro h
+    let : Finite (DyadicLayer E (N+1)) := fin _
+    have eq := AddSubgroup.eq_of_le_of_card_ge (layer_increasing E (Nat.le_succ N)) (h N le_rfl).2.le
+    intro s hs
+    change s ∈ DyadicLayer E N
+    rw [eq]; exact hs
+
+end DyadicDescent
+#print axioms DyadicDescent.exact_two_test
+#print axioms DyadicDescent.stabilization_iff_eventual_two_test

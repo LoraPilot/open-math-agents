@@ -1,0 +1,77 @@
+import DyadicRepresentatives
+
+/-! Project native locally trivial cocycles onto registered Sha. The principal
+kernel is divisible by two, including on each successive torsion layer. -/
+
+namespace DyadicDescent
+open ContinuousCohomology WeierstrassCurve
+open scoped Classical
+private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
+
+private theorem inhom_injective (E : Affine ℚ) : Function.Injective (DescentPrincipal.inhom (X E)) := by
+  intro z w h
+  apply DescentPrincipal.iCycles_injective
+  apply Subtype.ext
+  ext g k
+  rw [DescentPrincipal.cochain_eq,DescentPrincipal.cochain_eq,h]
+
+noncomputable def cocycleProjection (E : Affine ℚ) : selmerCocycles E →+ E.tateShafarevich := by
+  let z (c : selmerCocycles E) := ((mem_selmerCocycles E _).mp c.property).choose
+  have rep (c : selmerCocycles E) := ((mem_selmerCocycles E _).mp c.property).choose_spec
+  refine { toFun := fun c => ⟨π _ 1 (z c),(rep c).1⟩
+           map_zero' := ?_
+           map_add' := ?_ }
+  · apply Subtype.ext; change π _ 1 (z 0) = 0
+    have eq : z 0 = 0 := by
+      apply inhom_injective
+      rw [(rep 0).2]; funext g
+      unfold DescentPrincipal.inhom; rw [map_zero]; rfl
+    rw [eq,map_zero]
+  · intro a b
+    apply Subtype.ext
+    change π _ 1 (z (a+b)) = π _ 1 (z a) + π _ 1 (z b)
+    rw [← map_add]
+    apply congrArg; apply inhom_injective
+    rw [(rep (a+b)).2]
+    funext g
+    change a.val g + b.val g = _
+    rw [← (rep a).2,← (rep b).2]
+    unfold DescentPrincipal.inhom; rw [map_add]; rfl
+
+theorem projection_spec (E : Affine ℚ) (c : selmerCocycles E) (z : cocycles (X E) 1)
+    (h : DescentPrincipal.inhom _ z = c.val) : (cocycleProjection E c).val = π _ 1 z := by
+  let ex := (mem_selmerCocycles E c.val).mp c.property
+  exact congrArg (π (X E) 1).hom (inhom_injective E (ex.choose_spec.2.trans h.symm))
+
+theorem projection_dyadic_surjective (E : Affine ℚ) [E.IsElliptic] (m : ℕ)
+    (s : E.tateShafarevich) (hs : (2^m : ℕ) • s = 0) :
+    ∃ c : selmerCocycles E, (2^m : ℕ) • c = 0 ∧ cocycleProjection E c = s := by
+  obtain ⟨z,rep,tors⟩ := dyadic_representative E s m hs
+  let c : selmerCocycles E := ⟨DescentPrincipal.inhom _ z,
+    (mem_selmerCocycles E _).mpr ⟨z,rep.symm ▸ s.property,rfl⟩⟩
+  refine ⟨c,?_,Subtype.ext ((projection_spec E c z rfl).trans rep)⟩
+  apply Subtype.ext; funext g
+  change (2^m : ℕ) • DescentPrincipal.inhom _ z g = 0
+  rw [← inhom_multiple,tors]; unfold DescentPrincipal.inhom; rw [map_zero]; rfl
+
+theorem principal_kernel_two_divisible (E : Affine ℚ) [E.IsElliptic] (a : (cocycleProjection E).ker) :
+    ∃ b : (cocycleProjection E).ker, (2 : ℕ) • b = a := by
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp a.val.property
+  have zero := (projection_spec E _ z rep).symm.trans
+    (congrArg (fun s : E.tateShafarevich => s.val) (show cocycleProjection E a.val=0 from a.property))
+  obtain ⟨P,hP⟩ := DescentPrincipal.inhom_of_π_eq_zero z zero
+  obtain ⟨Q,hQ⟩ := geometric_half E P
+  obtain ⟨w,hw,hg⟩ := IsogenyFiber.subtract_principal E (0 : cocycles (X E) 1) (-Q)
+  rw [map_zero] at hw
+  let d : selmerCocycles E := ⟨DescentPrincipal.inhom _ w,
+    (mem_selmerCocycles E _).mpr ⟨w,hw.symm ▸ E.tateShafarevich.zero_mem,rfl⟩⟩
+  refine ⟨⟨d,Subtype.ext ((projection_spec E d w rfl).trans hw)⟩,?_⟩
+  apply Subtype.ext; apply Subtype.ext; funext g
+  change 2 • DescentPrincipal.inhom _ w g = a.val.val g
+  rw [hg,← rep,hP,← hQ,map_add,map_neg,two_nsmul]
+  have h0 : DescentPrincipal.inhom (X E) 0 g = 0 := by unfold DescentPrincipal.inhom; rw [map_zero]; rfl
+  rw [h0]
+  abel
+
+end DyadicDescent
+#print axioms DyadicDescent.principal_kernel_two_divisible
