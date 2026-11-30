@@ -284,6 +284,26 @@ theorem descentDual_kernel (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
   rw [←origin,d.injective.eq_iff,map_eq_zero_iff _ d.injective]
   rfl
 
+open ContinuousCohomology in
+theorem second_sha_kernel_le_dual [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (hd' : (-2*a)^2-4*(a^2-4*b) ≠ 0) :
+    (descentShaHom (-2*a) (a^2-4*b) hd hd').ker ≤ (descentDualShaHom a b hb hd).ker := by
+  intro S kill
+  obtain ⟨z,rep,hT,r,t,hr,tr,hz⟩ := descent_kernel_quadratic (-2*a) (a^2-4*b) hd hd' S kill
+  let φ := descentDualRepresentation a b hb hd
+  let i := ContinuousMonoidHom.id (Field.absoluteGaloisGroup K)
+  apply Subtype.ext
+  change (ContinuousCohomology.map i φ 1).hom S.val = 0
+  rw [←rep]
+  apply (ConcreteCategory.congr_hom (π_map i φ 1) z).trans
+  apply DescentPrincipal.π_eq_zero_of_inhom _ 0
+  intro g
+  rw [map_zero,sub_zero]
+  apply (inhom_map φ z g).trans
+  change descentDual a b hb hd (DescentPrincipal.inhom _ z _) = 0
+  apply (descentDual_kernel a b hb hd _ hT).mpr
+  rw [hz]; split <;> simp
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -295,3 +315,4 @@ end DyadicDescent
 #print axioms DyadicDescent.quadratic_kernel_cocycle
 #print axioms DyadicDescent.descent_image_tower
 #print axioms DyadicDescent.descentDual_kernel
+#print axioms DyadicDescent.second_sha_kernel_le_dual
