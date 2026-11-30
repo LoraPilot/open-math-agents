@@ -219,6 +219,48 @@ theorem map_localTangentMultiplier {F L : Type*} [Field F] [Field L] [DecidableE
       localTangentMultiplier (j X) (j Y) (j Z) (j P) (j w) (j h) (j c) (j s) (j t) := by
   by_cases zero : s=0 <;> simp [localTangentMultiplier,zero,map_div₀]
 
+
+/-- Normalize any local lift with v nonzero to the affine chart v=1;
+the same twist c and base point occur in the normalized equations. -/
+theorem tangent_affine_chart {F : Type*} [Field F]
+    (a b r X Y Z c u v s h : F) (nv : v ≠ 0) (nr : r ≠ 0) (nz : Z ≠ 0)
+    (base : X^2=4*b*Y^2+r*Z^2)
+    (cross : s*h=Y*(r*u^2-a*v^2)-X*v^2)
+    (quad : 4*b*h^2=2*c*(X*(r*u^2-a*v^2)-4*b*Y*v^2)-c^2*s^2) :
+    ∃ U W S H : F,
+      r*W^2=r^2*U^4-2*a*r*U^2+(a^2-4*b) ∧
+      conicPolar b r X Y Z (r*U^2-a) 1 W=c*S^2 ∧
+      S*H=Y*(r*U^2-a)-X ∧ 4*b*H^2=2*c*(X*(r*U^2-a)-4*b*Y)-c^2*S^2 := by
+  obtain ⟨w,cur,ev⟩ := tangent_quadrics_quartic_image a b r X Y Z c u v s h base nr nz cross quad
+  refine ⟨u/v,w/v^2,s/v,h/v,?_,?_,?_,?_⟩
+  · field_simp; linear_combination cur
+  · unfold conicPolar at ev ⊢
+    field_simp; linear_combination ev
+  · field_simp; linear_combination cross
+  · field_simp; linear_combination quad
+
+
+/-- With either prescribed local square root, a lift at infinity gives
+a square label or b times a square. -/
+theorem infinity_label_for_either_root {F : Type*} [Field F] [CharZero F]
+    (b r X Y Z u w c s t : F) (nr : r ≠ 0) (nu : u ≠ 0) (ny : Y ≠ 0) (nb : b ≠ 0) (nc : c ≠ 0)
+    (base : X^2=4*b*Y^2+r*Z^2) (pt : w^2=r*u^4)
+    (ev : conicPolar b r X Y Z (r*u^2) 0 w=c*s^2) (tr : t^2=r) :
+    IsSquare (b*(X+t*Z)*c) ∨ ∃ q : F, b*(X+t*Z)*c=b*q^2 := by
+  obtain ⟨t₀,h₀,q,sq⟩ := local_tangent_infinity_square b r X Y Z u w c s nr nu ny nb base pt ev
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (tr.trans h₀.symm) with same|other
+  · exact Or.inl ⟨q,same ▸ sq⟩
+  · subst t
+    have prod : (b*(X+-t₀*Z)*c)*(b*(X+t₀*Z)*c)=b*(2*b*Y*c)^2 := by
+      linear_combination b^2*c^2*base-b^2*c^2*Z^2*h₀
+    rw [sq] at prod
+    have nq : q ≠ 0 := by
+      rintro rfl
+      simp [nb,ny,nc] at prod
+    refine Or.inr ⟨(2*b*Y*c)/q,?_⟩
+    rw [div_pow,←mul_div_assoc,eq_div_iff (pow_ne_zero 2 nq)]
+    linear_combination prod
+
 end DyadicDescent
 #print axioms DyadicDescent.normalized_dual_preimage_radical
 #print axioms DyadicDescent.local_tangent_multiplier_norm
@@ -230,3 +272,5 @@ end DyadicDescent
 #print axioms DyadicDescent.local_chord_parameters
 #print axioms DyadicDescent.local_multiplier_spec
 #print axioms DyadicDescent.map_localTangentMultiplier
+#print axioms DyadicDescent.tangent_affine_chart
+#print axioms DyadicDescent.infinity_label_for_either_root
