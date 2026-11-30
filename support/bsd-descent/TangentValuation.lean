@@ -93,8 +93,55 @@ theorem square_valuation_of_primitive_tangent {F Γ R : Type*}
     rw [map_mul ν, map_pow ν, map_mul ν c,ints.one_of_isUnit (n4.mul nb),ints.one_of_isUnit hu,one_mul,mul_one] at val
     exact ⟨ν h,by rw [←pow_two]; exact val.symm⟩
 
+theorem normalize_quartic_pair {F Γ R : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
+    [CommRing R] [Algebra R F] (ν : Valuation F Γ) (ints : ν.Integers R)
+    (u v : F) (n : u ≠ 0 ∨ v ≠ 0) :
+    ∃ t : F, t ≠ 0 ∧ ∃ U V : R, algebraMap R F U=t*u ∧ algebraMap R F V=t*v ∧
+      (U=1 ∨ V=1) := by
+  have chart (x y : F) (h : ν y ≤ ν x) (nonzero : x ≠ 0 ∨ y ≠ 0) :
+      ∃ t : F, t ≠ 0 ∧ ∃ Y : R, t*x=1 ∧ algebraMap R F Y=t*y := by
+    have nx : x ≠ 0 := by
+      rintro rfl
+      have yy : ν y = 0 := by simpa using h
+      exact nonzero.elim (fun f => f rfl) (fun f => (map_ne_zero ν).mpr f yy)
+    have val : ν (y/x) ≤ 1 := by
+      rw [map_div₀,div_le_iff₀ (pos_iff_ne_zero.mpr ((map_ne_zero ν).mpr nx)),one_mul]
+      exact h
+    obtain ⟨Y,hY⟩ := ints.exists_of_le_one val
+    exact ⟨x⁻¹,inv_ne_zero nx,Y,inv_mul_cancel₀ nx,by simpa [div_eq_inv_mul] using hY⟩
+  rcases le_total (ν v) (ν u) with h|h
+  · obtain ⟨t,nt,V,one,eq⟩ := chart u v h n
+    exact ⟨t,nt,1,V,by simpa using one.symm,eq,Or.inl rfl⟩
+  · obtain ⟨t,nt,U,one,eq⟩ := chart v u h n.symm
+    exact ⟨t,nt,U,1,eq,by simpa using one.symm,Or.inr rfl⟩
+
+theorem normalized_quartic_primitive {R : Type*} [CommRing R] [IsLocalRing R]
+    (a r U V : R) (hr : IsUnit r) (n : U=1 ∨ V=1) :
+    IsUnit (r*U^2-a*V^2) ∨ IsUnit (V^2) := by
+  by_cases hv : IsUnit V
+  · exact Or.inr (hv.pow 2)
+  · have v0 := not_not.mp (mt (IsLocalRing.residue_ne_zero_iff_isUnit V).mp hv)
+    have u1 : U=1 := n.resolve_right (fun e => hv (e ▸ isUnit_one))
+    apply Or.inl
+    apply (IsLocalRing.residue_ne_zero_iff_isUnit _).mp
+    simpa [u1,v0] using (IsLocalRing.residue_ne_zero_iff_isUnit _).mpr hr
+
+theorem integral_conic_last_coordinate {F Γ R : Type*}
+    [Field F] [LinearOrderedCommGroupWithZero Γ] [CommRing R] [Algebra R F]
+    (ν : Valuation F Γ) (ints : ν.Integers R) (b r X Y : R) (Z : F) (nr : IsUnit r)
+    (eq : algebraMap R F (X^2-4*b*Y^2)=algebraMap R F r*Z^2) :
+    ∃ W : R, algebraMap R F W=Z := by
+  apply ints.exists_of_le_one
+  have hh := ints.map_le_one (X^2-4*b*Y^2)
+  rw [eq,map_mul,map_pow,ints.one_of_isUnit nr,one_mul] at hh
+  by_contra! large
+  exact (not_lt_of_ge hh) (by simpa [pow_two] using one_lt_mul_of_lt_of_le large large.le)
+
 end DyadicDescent
 #print axioms DyadicDescent.square_valuation_of_opposite_tangent_unit
 #print axioms DyadicDescent.opposite_tangents_no_common_zero
 #print axioms DyadicDescent.primitive_tangent_unit
 #print axioms DyadicDescent.square_valuation_of_primitive_tangent
+#print axioms DyadicDescent.normalize_quartic_pair
+#print axioms DyadicDescent.normalized_quartic_primitive
+#print axioms DyadicDescent.integral_conic_last_coordinate
