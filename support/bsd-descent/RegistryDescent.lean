@@ -38,7 +38,7 @@ theorem registry_class_zero (a r : ℚ) (ha : a ≠ 0) (hr : r ≠ 0)
   rw [hz σ]
   exact (hP σ).symm
 
-theorem sha_character_zero_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+theorem sha_character_zero_scaled_of_certificate (p : ℕ) [Fact p.Prime] (hp : TwistCertificate.DescentPrime p)
     (b : ℤ) (hb : (b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2) ∨ b = 16*(-(p : ℤ)^2))
     (r : ℚ) (hr : r ≠ 0) (t : L) (ht : t^2 = (r : L))
     (S : (W (-(b : ℚ)/4)).tateShafarevich)
@@ -52,9 +52,9 @@ theorem sha_character_zero_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
     S = 0 := by
   have rational : TwistCertificate.RationalPoint ℚ b r := by
     rcases hb with h | rfl
-    · exact TwistCertificate.rational_descent p hp r hr b h realPoint finitePoints
+    · exact TwistCertificate.rational_descent_of_certificate p hp r hr b h realPoint finitePoints
     · apply (TwistCertificate.scale_sixteen _ _ _).mpr
-      exact TwistCertificate.rational_descent p hp r hr _ (Or.inl rfl)
+      exact TwistCertificate.rational_descent_of_certificate p hp r hr _ (Or.inl rfl)
         ((TwistCertificate.scale_sixteen _ _ _).mp realPoint)
         (fun q _ => (TwistCertificate.scale_sixteen _ _ _).mp (finitePoints q))
   obtain ⟨u,v,w,huv,h⟩ := rational
@@ -65,6 +65,20 @@ theorem sha_character_zero_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
   rw [← rep]
   apply registry_class_zero _ _ (by exact div_ne_zero (neg_ne_zero.mpr bn) (by norm_num)) hr t ht z hT hz u v w huv
   rw [show -4 * (-(b : ℚ) / 4) = b by ring]; exact h
+
+theorem sha_character_zero_scaled (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (b : ℤ) (hb : (b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2) ∨ b = 16*(-(p : ℤ)^2))
+    (r : ℚ) (hr : r ≠ 0) (t : L) (ht : t^2 = (r : L))
+    (S : (W (-(b : ℚ)/4)).tateShafarevich)
+    (z : cocycles (W (-(b : ℚ)/4)).galoisRepresentation 1)
+    (rep : π _ 1 z = S.val)
+    (hT : ((W (-(b : ℚ)/4)).baseChange L).Nonsingular 0 0)
+    (hz : ∀ σ : Field.absoluteGaloisGroup ℚ, DescentPrincipal.inhom _ z σ =
+      if σ.toAlgHom t = t then 0 else Point.some 0 0 hT)
+    (realPoint : TwistCertificate.RationalPoint ℝ b r)
+    (finitePoints : ∀ (q : ℕ) [Fact q.Prime], TwistCertificate.RationalPoint ℚ_[q] b r) :
+    S = 0 := by
+  exact sha_character_zero_scaled_of_certificate p (Or.inl hp) b hb r hr t ht S z rep hT hz realPoint finitePoints
 
 theorem sha_character_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
     (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)

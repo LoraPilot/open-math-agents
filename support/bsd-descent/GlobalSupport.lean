@@ -45,28 +45,49 @@ theorem candidates_of_dvd (p : ℕ) [Fact p.Prime] (d : ℤ)
   simp [Candidates]
   omega
 
-theorem squarefree_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+private theorem supported_candidates (p : ℕ) [Fact p.Prime]
     (d : ℤ) (hd : d ≠ 0) (hs : Squarefree d.natAbs) :
-    (LocallySoluble (-(p : ℤ)^2) d → Point ℚ (-(p : ℤ)^2) d) ∧
-    (LocallySoluble (4*(p : ℤ)^2) d → d = 1) := by
+    (LocallySoluble (-(p : ℤ)^2) d → Candidates p d) ∧
+    (LocallySoluble (4*(p : ℤ)^2) d → Candidates p d) := by
   have pp := (Fact.out : p.Prime).ne_zero
   have pos : (p : ℤ) ≠ 0 := by exact_mod_cast pp
   constructor
   · intro H
-    apply original p hp d _ (H.2 2)
     apply candidates_of_dvd p d
     apply support (-(p : ℤ)^2) d (2*p) (mul_ne_zero (by decide) pp) (neg_ne_zero.mpr (pow_ne_zero _ pos)) hd hs _ H
     intro q hq h
     simp only [Int.natAbs_neg,Int.natAbs_pow,Int.natAbs_natCast] at h
     exact dvd_mul_of_dvd_right (hq.dvd_of_dvd_pow h) 2
   · intro H
-    apply dual p hp d _ H.1 (H.2 p)
     apply candidates_of_dvd p d
     apply support (4*(p : ℤ)^2) d (2*p) (mul_ne_zero (by decide) pp) (mul_ne_zero (by decide) (pow_ne_zero _ pos)) hd hs _ H
     intro q hq h
     have hh : q ∣ 4*p^2 := by simpa only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast, show (4 : ℤ).natAbs = 4 by decide] using h
     have he : 4*p^2 = (2*p)^2 := by ring
     exact hq.dvd_of_dvd_pow (he ▸ hh)
+
+theorem squarefree_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (d : ℤ) (hd : d ≠ 0) (hs : Squarefree d.natAbs) :
+    (LocallySoluble (-(p : ℤ)^2) d → Point ℚ (-(p : ℤ)^2) d) ∧
+    (LocallySoluble (4*(p : ℤ)^2) d → d = 1) := by
+  obtain ⟨a,b⟩ := supported_candidates p d hd hs
+  exact ⟨fun H => original p hp d (a H) (H.2 2), fun H => dual p hp d (b H) H.1 (H.2 p)⟩
+
+def DescentPrime (p : ℕ) : Prop :=
+  p % 8 = 3 ∨ (p % 4 = 3 ∧ Point ℚ (4*(p : ℤ)^2) 2)
+
+theorem squarefree_points (p : ℕ) [Fact p.Prime] (hp : DescentPrime p)
+    (d : ℤ) (hd : d ≠ 0) (hs : Squarefree d.natAbs) :
+    (LocallySoluble (-(p : ℤ)^2) d → Point ℚ (-(p : ℤ)^2) d) ∧
+    (LocallySoluble (4*(p : ℤ)^2) d → Point ℚ (4*(p : ℤ)^2) d) := by
+  rcases hp with h | ⟨h,two⟩
+  · obtain ⟨a,b⟩ := squarefree_descent p h d hd hs
+    refine ⟨a,fun H => ?_⟩
+    obtain rfl := b H
+    exact ⟨1,0,1,Or.inl one_ne_zero,by simp [CongruentOne.cover]⟩
+  · obtain ⟨a,b⟩ := supported_candidates p d hd hs
+    exact ⟨fun H => original_odd p (by omega) d (a H) (H.2 2),
+      fun H => dual_of_two_witness p h d two (b H) H.1 (H.2 p)⟩
 
 end TwistCertificate
 #print axioms TwistCertificate.support

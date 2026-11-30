@@ -40,7 +40,7 @@ theorem change_squareclass (K : Type*) [Field K] [CharZero K] (b d : ℤ) (t : �
     field_simp [T]
     linear_combination hc
 
-theorem rational_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+theorem rational_descent_of_certificate (p : ℕ) [Fact p.Prime] (hp : DescentPrime p)
     (r : ℚ) (hr : r ≠ 0) (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
     (realPoint : RationalPoint ℝ b r)
     (finitePoints : ∀ (q : ℕ) [Fact q.Prime], RationalPoint ℚ_[q] b r) :
@@ -49,11 +49,17 @@ theorem rational_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
   have H : LocallySoluble b d := ⟨(change_squareclass _ _ _ _ ht).mp realPoint,
     fun q _ => (change_squareclass _ _ _ _ ht).mp (finitePoints q)⟩
   apply (change_squareclass _ _ _ _ ht).mpr
-  obtain ⟨a,c⟩ := squarefree_descent p hp d hd hs
+  obtain ⟨a,c⟩ := squarefree_points p hp d hd hs
   rcases hb with rfl|rfl
   · exact a H
-  · obtain rfl := c H
-    exact ⟨1,0,1,Or.inl one_ne_zero,by norm_num [CongruentOne.cover]⟩
+  · exact c H
+
+theorem rational_descent (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3)
+    (r : ℚ) (hr : r ≠ 0) (b : ℤ) (hb : b = -(p : ℤ)^2 ∨ b = 4*(p : ℤ)^2)
+    (realPoint : RationalPoint ℝ b r)
+    (finitePoints : ∀ (q : ℕ) [Fact q.Prime], RationalPoint ℚ_[q] b r) :
+    RationalPoint ℚ b r :=
+  rational_descent_of_certificate p (Or.inl hp) r hr b hb realPoint finitePoints
 
 /-- A fourth-power change of the quartic coefficient rescales its second coordinate. -/
 theorem scale_sixteen (K : Type*) [Field K] [CharZero K] (b : ℤ) (r : ℚ) :
