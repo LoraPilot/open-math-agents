@@ -9,7 +9,7 @@ H2 asks for one level at which locally soluble cocycles grow more slowly
 than an extra dyadic direction on top of the principal contribution.
 One such level excludes a point of the corresponding exact order in Sha. -/
 
-namespace OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R2_H1_R1
+namespace OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R2_H1_R3
 open WeierstrassCurve ContinuousCohomology
 
 private theorem bounded_of_small_layer {A : Type*} [AddCommGroup A]
@@ -62,4 +62,4 @@ theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R2.
   rw [eq,mul_pow] at hn
   exact bounded_of_small_layer (fun m => (counts E m).1) n (Nat.lt_of_mul_lt_mul_left hn)
 
-end OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R2_H1_R1
+end OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R2_H1_R3
