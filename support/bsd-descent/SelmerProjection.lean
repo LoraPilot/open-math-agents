@@ -165,8 +165,50 @@ theorem sylow_lift_correction (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
   rw [act] at eq
   exact eq.trans (by abel)
 
+/-- A multiple vanishes precisely when the two restriction corrections can
+be reconciled by adding points fixed by their respective subgroups. -/
+theorem sylow_correction_annihilator (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (tors : (2^n : ℕ) • cocycleProjection E c = 0)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (P : Sylow 2 F) (D : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (covers : P.toSubgroup ≤ D.map f) (U V : X E)
+    (loc : ∀ g ∈ D, c.val g = (X E).ρ g U-U)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V) (m : ℕ) :
+    m • cocycleProjection E c = 0 ↔ ∃ A B : X E,
+      (∀ g ∈ D, (X E).ρ g A = A) ∧ (∀ g ∈ f.ker, (X E).ρ g B = B) ∧
+      m • (U-V) = A+B := by
+  let b := m • c
+  have proj : cocycleProjection E b = m • cocycleProjection E c := map_nsmul _ _ _
+  have scaled (g) (Z : X E) (h : c.val g = (X E).ρ g Z-Z) :
+      b.val g = (X E).ρ g (m • Z)-m • Z := by
+    change m • c.val g = _
+    rw [h,nsmul_sub,map_nsmul]
+  rw [← proj,nsmul_sub]
+  constructor
+  · intro trivial
+    obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp b.property
+    have hz := projection_spec E b z rep
+    rw [trivial] at hz
+    obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero z hz.symm
+    rw [rep] at hQ
+    refine ⟨m • U-Q,Q-m • V,fun g hg => ?_,fun g hg => ?_,by abel⟩
+    · rw [map_sub]
+      have h := (scaled g U (loc g hg)).symm.trans (hQ g)
+      rw [sub_eq_iff_eq_add.mp h]; abel
+    · rw [map_sub]
+      have h := (hQ g).symm.trans (scaled g V (ker g hg))
+      rw [sub_eq_iff_eq_add.mp h]; abel
+  · rintro ⟨A,B,hA,hB,sum⟩
+    have eq : m • U-A = m • V+B := by rw [sub_eq_iff_eq_add.mp sum]; abel
+    apply sylow_lift_correction E b n (by rw [proj,smul_comm,tors,smul_zero]) f onto P D covers (m • U-A)
+    · intro g hg
+      rw [scaled g U (loc g hg),map_sub,hA g hg]; abel
+    · intro g hg
+      rw [eq,scaled g V (ker g hg),map_add,hB g hg]; abel
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
 #print axioms DyadicDescent.sylow_restriction_detects
 #print axioms DyadicDescent.sylow_lift_correction
+#print axioms DyadicDescent.sylow_correction_annihilator
