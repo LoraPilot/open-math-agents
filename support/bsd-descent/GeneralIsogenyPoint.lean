@@ -45,5 +45,19 @@ theorem descentIsogeny_kernel (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
       simp [descentIsogeny]
     · simp [descentIsogeny,hx,Affine.Point.some.injEq]
 
+theorem descentIsogeny_neg (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (P : (descentModel a b).Point) :
+    descentIsogeny a b hb hd (-P) = -descentIsogeny a b hb hd P := by
+  cases P with
+  | zero => rfl
+  | some x y h =>
+    rw [Affine.Point.neg_some]
+    by_cases hx : x=0
+    · simp [descentIsogeny,hx]
+    · simp only [descentIsogeny,dif_neg hx]
+      rw [Affine.Point.neg_some]
+      simp [Affine.negY,descentModel,neg_div]
+
 end DyadicDescent
 #print axioms DyadicDescent.descentIsogeny_kernel
+#print axioms DyadicDescent.descentIsogeny_neg
