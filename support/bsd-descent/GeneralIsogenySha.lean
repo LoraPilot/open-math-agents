@@ -242,6 +242,26 @@ theorem quadratic_kernel_cocycle (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
   · exact map_zero _
   · simp [T,descentGeometricHom,cast_some,hom_apply,descentIsogeny]
 
+/-- The image tower starts at index zero or one according to the forward kernel.
+In either case its first nonzero class has order two. -/
+theorem descent_image_tower [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : ℕ → (descentModel a b).tateShafarevich) (ns : S 0 ≠ 0)
+    (two : 2 • S 0 = 0) (half : ∀ n, 2 • S (n+1) = S n) :
+    let f := descentShaHom a b hb hd
+    let g := descentDualShaHom a b hb hd
+    ∃ k : ℕ, (k = 0 ∨ k = 1) ∧ f (S k) ≠ 0 ∧ 2 • f (S k) = 0 ∧
+      (∀ n, 2 • f (S (k+n+1)) = f (S (k+n))) ∧
+      ((k = 0 ∧ g (f (S k)) = 0) ∨ (k = 1 ∧ f (S 0) = 0 ∧ g (f (S k)) = S 0)) := by
+  intro f g
+  have step (n : ℕ) : 2 • f (S (n+1)) = f (S n) := by rw [←map_nsmul,half]
+  by_cases h : f (S 0) = 0
+  · have back : g (f (S 1)) = S 0 := (descent_dual_after_forward a b hb hd _).trans (half 0)
+    refine ⟨1,Or.inr rfl,?_,(step 0).trans h,fun n => step _,Or.inr ⟨rfl,h,back⟩⟩
+    intro z
+    exact ns (back.symm.trans (by rw [z,map_zero]))
+  · exact ⟨0,Or.inl rfl,h,by rw [←map_nsmul,two,map_zero],fun n => step _,
+      Or.inl ⟨rfl,(descent_dual_after_forward a b hb hd _).trans two⟩⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -251,3 +271,4 @@ end DyadicDescent
 #print axioms DyadicDescent.descent_kernel_representative
 #print axioms DyadicDescent.descent_kernel_quadratic
 #print axioms DyadicDescent.quadratic_kernel_cocycle
+#print axioms DyadicDescent.descent_image_tower
