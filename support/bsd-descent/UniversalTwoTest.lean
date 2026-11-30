@@ -139,6 +139,56 @@ theorem stabilization_iff_eventual_two_test (E : Affine ℚ) [E.IsElliptic] :
     change s ∈ DyadicLayer E N
     rw [eq]; exact hs
 
+/-- One layer below the growth forced by a nonzero infinite dyadic tower
+already certifies eventual stabilization. -/
+theorem stabilization_iff_subtower_count (E : Affine ℚ) [E.IsElliptic] :
+    (∃ N, ∀ n ≥ N, Nat.card (DyadicLayer E n) ≠ 0 ∧
+      Nat.card (DyadicLayer E (n+1)) = Nat.card (DyadicLayer E n)) ↔
+    ∃ n : ℕ, Nat.card (DyadicLayer E n) < 2^n := by
+  let c (n : ℕ) := Nat.card (DyadicLayer E n)
+  have fin (n : ℕ) : Finite (DyadicLayer E n) := Set.finite_coe_iff.mpr
+    (OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.layer_finite
+      (Set.finite_coe_iff.mp (OMA.solution E)) n)
+  constructor
+  · rintro ⟨N,h⟩
+    have const (k : ℕ) : c (N+k) = c N := by
+      induction k with
+      | zero => rfl
+      | succ k ih => exact ((h (N+k) (by omega)).2).trans ih
+    refine ⟨N+c N,?_⟩
+    change c (N+c N) < _
+    rw [const]
+    exact lt_of_le_of_lt (Nat.le_add_left _ _) (Nat.lt_two_pow_self)
+  · rintro ⟨n,small⟩
+    by_contra none
+    have strict (k : ℕ) : c (k+1) ≠ c k := by
+      intro he
+      have : Finite (DyadicLayer E (k+1)) := fin _
+      have eq := AddSubgroup.eq_of_le_of_card_ge (layer_increasing E k.le_succ) he.le
+      have stop : NoGrowthAt E k := by
+        intro x hx
+        change x ∈ DyadicLayer E k
+        rw [eq]; exact hx
+      apply none
+      refine ⟨k,fun m hm => ?_⟩
+      rw [no_growth_persists E k stop m hm,no_growth_persists E k stop (m+1) (by omega)]
+      exact ⟨Nat.card_pos.ne',rfl⟩
+    have lower (k : ℕ) : 2^k ≤ c k := by
+      induction k with
+      | zero => exact Nat.card_pos
+      | succ k ih =>
+        obtain ⟨d,hd⟩ := AddSubgroup.card_dvd_of_le (layer_increasing E k.le_succ)
+        change c (k+1) = c k * d at hd
+        have pos : 0 < c (k+1) := Nat.card_pos
+        have ne := strict k
+        have two : 2 ≤ d := by
+          by_contra! h
+          interval_cases d <;> simp_all
+        rw [pow_succ,hd]
+        exact Nat.mul_le_mul ih two
+    exact (Nat.not_lt_of_ge (lower n)) small
+
 end DyadicDescent
 #print axioms DyadicDescent.exact_two_test
 #print axioms DyadicDescent.stabilization_iff_eventual_two_test
+#print axioms DyadicDescent.stabilization_iff_subtower_count
