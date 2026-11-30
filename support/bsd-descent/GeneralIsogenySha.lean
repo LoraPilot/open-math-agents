@@ -262,6 +262,28 @@ theorem descent_image_tower [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
   · exact ⟨0,Or.inl rfl,h,by rw [←map_nsmul,two,map_zero],fun n => step _,
       Or.inl ⟨rfl,(descent_dual_after_forward a b hb hd _).trans two⟩⟩
 
+theorem descentDual_kernel (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (Q : ((descentModel (-2*a) (a^2-4*b)).baseChange (AlgebraicClosure K)).Point)
+    (T : ((descentModel (-2*a) (a^2-4*b)).baseChange (AlgebraicClosure K)).Nonsingular 0 0) :
+    descentDual a b hb hd Q = 0 ↔ Q = 0 ∨ Q = Point.some 0 0 T := by
+  obtain ⟨P,rfl⟩ := descentGeometric_surjective a b hb hd Q
+  rw [descentDual_comp]
+  let e := castPoints (source_bc a b)
+  let d := castPoints (target_bc a b).symm
+  have nb := (map_ne_zero A).mpr hb
+  have nd := geom_hd a b hd
+  have nd' : (-2*A a)^2-4*((A a)^2-4*A b) ≠ 0 := by
+    rw [show (-2*A a)^2-4*((A a)^2-4*A b)=16*A b by ring]
+    exact mul_ne_zero (by norm_num) nb
+  have pair : P+P=0 ↔ e P+e P=0 := by rw [←map_add,map_eq_zero_iff _ e.injective]
+  rw [pair,←descentIsogeny_twice_kernel _ _ nb nd nd',descentIsogeny_kernel]
+  change (_ = 0 ∨ _ = _) ↔ (d (descentIsogeny _ _ nb nd (e P)) = 0 ∨ _)
+  have origin : d (.some 0 0 (model_smooth _ _ nd nd' (by ring))) = .some 0 0 T :=
+    cast_some ..
+  change (_ = 0 ∨ _ = _) ↔ (d _ = 0 ∨ d _ = _)
+  rw [←origin,d.injective.eq_iff,map_eq_zero_iff _ d.injective]
+  rfl
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -272,3 +294,4 @@ end DyadicDescent
 #print axioms DyadicDescent.descent_kernel_quadratic
 #print axioms DyadicDescent.quadratic_kernel_cocycle
 #print axioms DyadicDescent.descent_image_tower
+#print axioms DyadicDescent.descentDual_kernel
