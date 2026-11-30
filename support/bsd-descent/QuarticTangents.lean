@@ -185,6 +185,30 @@ theorem tangent_lift_squareclass {F : Type*} [Field F] (b D L c k : F) (nk : k �
     · field_simp
       linear_combination quad
 
+
+/-- On the affine quartic chart over a square root t of the descent parameter,
+the tangent at (t,0,-1) gives 2t times the abscissa of an isogeny preimage. -/
+theorem split_tangent_isogeny_preimage {F : Type*} [Field F] [CharZero F]
+    (a b t u w : F) (hb : b ≠ 0)
+    (quartic : t^2*w^2=t^4*u^4-2*a*t^2*u^2+(a^2-4*b)) :
+    ∃ x y : F, x ≠ 0 ∧ y^2=x^3+a*x^2+b*x ∧
+      (y/x)^2=t^2*u^2 ∧ y*(1-b/x^2)=t^2*u*w ∧
+      conicPolar b (t^2) t 0 (-1) (t^2*u^2-a) 1 w=2*t*x := by
+  let x := (t^2*u^2-a+t*w)/2
+  have quad : x^2-(t^2*u^2-a)*x+b=0 := by
+    unfold x
+    linear_combination quartic/4
+  have nx : x ≠ 0 := by rintro h; exact hb (by simpa [h] using quad)
+  refine ⟨x,t*u*x,nx,?_,?_,?_,?_⟩
+  · linear_combination -x*quad
+  · field_simp
+    <;> ring
+  · field_simp
+    have dbl : 2*x=t^2*u^2-a+t*w := by unfold x; ring
+    linear_combination t*u*x*dbl-t*u*quad
+  · unfold conicPolar x
+    ring
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -195,3 +219,4 @@ end DyadicDescent
 #print axioms DyadicDescent.tangent_quadrics_quartic_image
 #print axioms DyadicDescent.tangent_change_twist
 #print axioms DyadicDescent.tangent_lift_squareclass
+#print axioms DyadicDescent.split_tangent_isogeny_preimage
