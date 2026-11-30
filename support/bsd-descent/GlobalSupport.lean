@@ -45,7 +45,7 @@ theorem candidates_of_dvd (p : ℕ) [Fact p.Prime] (d : ℤ)
   simp [Candidates]
   omega
 
-private theorem supported_candidates (p : ℕ) [Fact p.Prime]
+theorem supported_candidates (p : ℕ) [Fact p.Prime]
     (d : ℤ) (hd : d ≠ 0) (hs : Squarefree d.natAbs) :
     (LocallySoluble (-(p : ℤ)^2) d → Candidates p d) ∧
     (LocallySoluble (4*(p : ℤ)^2) d → Candidates p d) := by

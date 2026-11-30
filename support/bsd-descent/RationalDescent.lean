@@ -76,5 +76,31 @@ theorem scale_sixteen (K : Type*) [Field K] [CharZero K] (b : ℤ) (r : ℚ) :
     push_cast
     linear_combination h
 
+/-- A nonsquare abscissa on the dual curve realizes the remaining quartic class. -/
+theorem dual_two_of_nonsquare_abscissa (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
+    (x y : ℚ) (curve : y^2 = x^3 + 4*(p : ℚ)^2*x) (ns : ¬ IsSquare x) :
+    Point ℚ (4*(p : ℤ)^2) 2 := by
+  have hx : x ≠ 0 := fun h => ns (h ▸ IsSquare.zero)
+  obtain ⟨d,t,hd,ht,hs,hxdt⟩ := squareclass_rep x hx
+  have point : RationalPoint ℚ (4*(p : ℤ)^2) x := by
+    refine ⟨1,1,y/x,Or.inl one_ne_zero,?_⟩
+    simp only [CongruentOne.cover,Rat.cast_id,Int.cast_mul,Int.cast_pow,Int.cast_natCast,
+      Int.cast_ofNat,one_pow,mul_one]
+    field_simp [hx]
+    linear_combination curve
+  rw [hxdt] at point
+  have global := (change_squareclass ℚ _ _ _ ht).mp point
+  have castPoint (K : Type) [Field K] [CharZero K] : Point K (4*(p : ℤ)^2) d := by
+    obtain ⟨u,v,w,uv,h⟩ := global
+    refine ⟨u,v,w,uv.imp (fun ne => by exact_mod_cast ne) (fun ne => by exact_mod_cast ne),?_⟩
+    unfold CongruentOne.cover at *
+    exact_mod_cast h
+  have localPts : LocallySoluble (4*(p : ℤ)^2) d := ⟨castPoint ℝ,fun q _ => castPoint ℚ_[q]⟩
+  rcases dual_candidates p hp d ((supported_candidates p d hd hs).2 localPts)
+      localPts.1 (localPts.2 p) with rfl | rfl
+  · exact False.elim (ns ⟨t,by simpa [pow_two] using hxdt⟩)
+  · exact global
+
 end TwistCertificate
 #print axioms TwistCertificate.rational_descent
+#print axioms TwistCertificate.dual_two_of_nonsquare_abscissa

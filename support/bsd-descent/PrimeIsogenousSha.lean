@@ -29,6 +29,15 @@ theorem seven_isogenous_sha_layer_card (n : ℕ) :
   letI : Fact (Nat.Prime 7) := ⟨by decide⟩
   exact prime_isogenous_sha_layer_card_of_certificate 7 (Or.inr ⟨by decide,TwistCertificate.seven_dual_two⟩) n
 
+theorem sha_layers_of_nonsquare_abscissa (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
+    (x y : ℚ) (eq : y^2 = x^3 + 4*(p : ℚ)^2*x) (ns : ¬ IsSquare x) (n : ℕ) :
+    Nat.card {S : (curve (-(p : ℚ)^2)).tateShafarevich // (2^n : ℕ) • S = 0} = 1 ∧
+    Nat.card {S : (curve (4*(p : ℚ)^2)).tateShafarevich // (2^n : ℕ) • S = 0} = 1 := by
+  have cert : TwistCertificate.DescentPrime p :=
+    Or.inr ⟨hp,TwistCertificate.dual_two_of_nonsquare_abscissa p hp x y eq ns⟩
+  exact ⟨prime_sha_layer_card_of_certificate p cert n,prime_isogenous_sha_layer_card_of_certificate p cert n⟩
+
 end IsogenyFiber
 #print axioms IsogenyFiber.prime_isogenous_sha_layer_card
 #print axioms IsogenyFiber.seven_isogenous_sha_layer_card
+#print axioms IsogenyFiber.sha_layers_of_nonsquare_abscissa
