@@ -340,6 +340,40 @@ theorem sha_bound_of_fixed_torsion (E : Affine ℚ) (c : selmerCocycles E) (n m 
   rw [inhom_multiple,rep,map_nsmul]
   exact sub_eq_zero.mp zero
 
+/-- If an automorphism moves all three abscissas of geometric two-torsion,
+it fixes no nonzero point at any dyadic depth. -/
+theorem no_fixed_dyadic_of_moved_roots (E : Affine ℚ) {a b d : AlgebraicClosure ℚ}
+    (roots : BSDResearch.TwoDescent.TwoDivRoots (E.baseChange (AlgebraicClosure ℚ)) a b d)
+    (g : Field.absoluteGaloisGroup ℚ) (ha : g.toAlgHom a ≠ a) (hb : g.toAlgHom b ≠ b) (hd : g.toAlgHom d ≠ d)
+    (n : ℕ) (T : X E) (kill : (2^n : ℕ) • T = 0) (fixed : (X E).ρ g T = T) : T = 0 := by
+  have two (S : X E) (hs : (2 : ℕ) • S = 0) (fix : (X E).ρ g S = S) : S = 0 := by
+    rcases BSDResearch.TwoDescent.two_torsion_cases roots two_ne_zero S hs with h|⟨x,y,h,rfl,hx,_⟩
+    · exact h
+    · change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ h) = .some _ _ h at fix
+      rw [Affine.Point.map_some] at fix
+      have xx : g.toAlgHom x = x := (Affine.Point.some.inj fix).1
+      rcases hx with rfl|rfl|rfl
+      · exact (ha xx).elim
+      · exact (hb xx).elim
+      · exact (hd xx).elim
+  induction n generalizing T with
+  | zero => simpa using kill
+  | succ n ih =>
+    rw [pow_succ,mul_smul] at kill
+    exact two T (ih _ kill (by rw [map_nsmul,fixed])) fixed
+
+theorem sha_zero_of_kernel_moving_roots (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ k ∈ f.ker, c.val k = (X E).ρ k V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    {a b d : AlgebraicClosure ℚ}
+    (roots : BSDResearch.TwoDescent.TwoDivRoots (E.baseChange (AlgebraicClosure ℚ)) a b d)
+    (g : Field.absoluteGaloisGroup ℚ) (hg : g ∈ f.ker)
+    (ha : g.toAlgHom a ≠ a) (hb : g.toAlgHom b ≠ b) (hd : g.toAlgHom d ≠ d) : cocycleProjection E c = 0 := by
+  simpa using sha_bound_of_fixed_torsion E c n 1 hc f V ker rational
+    (fun T hT fix => by simpa using no_fixed_dyadic_of_moved_roots E roots g ha hb hd n T hT (fix g hg))
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -351,3 +385,4 @@ end DyadicDescent
 #print axioms DyadicDescent.correction_orbit_annihilator
 #print axioms DyadicDescent.corrected_values_fixed
 #print axioms DyadicDescent.sha_bound_of_fixed_torsion
+#print axioms DyadicDescent.sha_zero_of_kernel_moving_roots
