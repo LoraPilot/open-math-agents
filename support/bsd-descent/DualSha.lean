@@ -53,14 +53,14 @@ noncomputable def dualMorphism (a : ℚ) (ha : a ≠ 0) :
     Point.map (W' := curve a) g.toAlgHom (normalizedDual a ha _)
   rw [← geometric_equivariant,normalizedDual_comp,normalizedDual_comp,map_add]
 
-private theorem doubling_on_sha {U V : WeierstrassCurve.Affine ℚ}
+theorem doubling_on_sha {K : Type} [Field K] [NumberField K] {U V : WeierstrassCurve.Affine K}
     (f : U.galoisRepresentation ⟶ V.galoisRepresentation)
     (g : V.galoisRepresentation ⟶ U.galoisRepresentation)
     (double : ∀ P, g.hom (f.hom P) = P + P) (S : U.tateShafarevich) :
     shaMorphism g (shaMorphism f S) = 2 • S := by
   let X := U.galoisRepresentation
   let Y := V.galoisRepresentation
-  let i := ContinuousMonoidHom.id G
+  let i := ContinuousMonoidHom.id (Field.absoluteGaloisGroup K)
   obtain ⟨z,hz⟩ := DescentPrincipal.π_one_surjective X S.val
   let w := cocyclesMap i f 1 z
   have hc : cocyclesMap i g 1 w = z + z := by

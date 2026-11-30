@@ -1,6 +1,6 @@
 import GeneralIsogenyAdditive
 import NativeIsogeny
-import ShaMorphism
+import DualSha
 
 namespace DyadicDescent
 open WeierstrassCurve.Affine IsogenyFiber CategoryTheory TopRep ContRepresentation
@@ -39,6 +39,20 @@ theorem descentGeometric_surjective (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
 private theorem hom_apply {F : Type} [Field F] [CharZero F] [IsAlgClosed F] (u v : F) (hv : v ≠ 0) (hd : u^2-4*v ≠ 0) (P) :
     descentIsogenyHom u v hv hd P = descentIsogeny u v hv hd P := rfl
 
+private theorem double_lifts (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) {P Q}
+    (h : descentGeometricHom a b hb hd P = descentGeometricHom a b hb hd Q) :
+    P+P=Q+Q := by
+  let e := castPoints (source_bc a b)
+  have hz : descentGeometricHom a b hb hd (P-Q)=0 := by simp [h]
+  change castPoints (target_bc a b).symm (descentIsogenyHom _ _ ((map_ne_zero A).mpr hb) (geom_hd a b hd) (e (P-Q)))=0 at hz
+  rw [map_eq_zero_iff _ (castPoints _).injective,hom_apply,descentIsogeny_kernel] at hz
+  have kill : e (P-Q)+e (P-Q)=0 := by
+    rcases hz with h0|hT
+    · simp [h0]
+    · rw [hT]; apply Point.add_self_of_Y_eq; simp [negY,descentModel]
+  have eq : (P-Q)+(P-Q)=0 := e.injective (by simpa using kill)
+  exact sub_eq_zero.mp (by convert eq using 1; abel)
+
 theorem descentGeometric_equivariant (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (g : Field.absoluteGaloisGroup K)
     (P : ((descentModel a b).baseChange (AlgebraicClosure K)).Point) :
     descentGeometricHom a b hb hd (Point.map (W' := descentModel a b) g.toAlgHom P) =
@@ -69,6 +83,55 @@ noncomputable def descentShaHom [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠
     (descentModel a b).tateShafarevich →+ (descentModel (-2*a) (a^2-4*b)).tateShafarevich :=
   shaMorphism (descentRepresentationHom a b hb hd)
 
+/-- The normalized dual sends a point to twice any geometric lift. -/
+noncomputable def descentDual (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    ((descentModel (-2*a) (a^2-4*b)).baseChange (AlgebraicClosure K)).Point →+
+      ((descentModel a b).baseChange (AlgebraicClosure K)).Point := by
+  let lift := Function.surjInv (descentGeometric_surjective a b hb hd)
+  have spec := Function.rightInverse_surjInv (descentGeometric_surjective a b hb hd)
+  exact { toFun := fun Q => lift Q + lift Q
+          map_zero' := (double_lifts a b hb hd (P := lift 0) (Q := 0) (by rw [spec,map_zero])).trans (zero_add _)
+          map_add' := fun P Q => (double_lifts a b hb hd (P := lift (P+Q)) (Q := lift P + lift Q)
+            (by rw [spec,map_add,spec,spec])).trans (by abel) }
+
+theorem descentDual_comp (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (P) :
+    descentDual a b hb hd (descentGeometricHom a b hb hd P) = P + P :=
+  double_lifts a b hb hd (Function.rightInverse_surjInv (descentGeometric_surjective a b hb hd) _)
+
+noncomputable def descentDualRepresentation (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    (descentModel (-2*a) (a^2-4*b)).galoisRepresentation ⟶ (descentModel a b).galoisRepresentation := by
+  let X := (descentModel (-2*a) (a^2-4*b)).galoisRepresentation
+  have : DiscreteTopology X := ⟨rfl⟩
+  let cl : X →L[ℤ] (descentModel a b).galoisRepresentation :=
+    ⟨(descentDual a b hb hd).toIntLinearMap,continuous_of_discreteTopology⟩
+  refine ConcreteCategory.ofHom (C := TopRep ℤ (Field.absoluteGaloisGroup K)) (show X.ρ →ⁱL _ from
+    { toContinuousLinearMap := cl, isIntertwining' := ?_ })
+  intro g; ext Q
+  obtain ⟨P,rfl⟩ := descentGeometric_surjective a b hb hd Q
+  change descentDual a b hb hd (Point.map (W' := descentModel (-2*a) (a^2-4*b)) g.toAlgHom _) =
+    Point.map (W' := descentModel a b) g.toAlgHom (descentDual a b hb hd _)
+  rw [← descentGeometric_equivariant,descentDual_comp,descentDual_comp,map_add]
+
+noncomputable def descentDualShaHom [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :=
+  shaMorphism (descentDualRepresentation a b hb hd)
+
+theorem descent_dual_after_forward [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : (descentModel a b).tateShafarevich) :
+    descentDualShaHom a b hb hd (descentShaHom a b hb hd S) = 2 • S :=
+  doubling_on_sha _ _ (fun P => descentDual_comp a b hb hd P) S
+
+theorem descent_forward_after_dual [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : (descentModel (-2*a) (a^2-4*b)).tateShafarevich) :
+    descentShaHom a b hb hd (descentDualShaHom a b hb hd S) = 2 • S := by
+  apply doubling_on_sha
+  intro Q
+  obtain ⟨P,rfl⟩ := descentGeometric_surjective a b hb hd Q
+  change descentGeometricHom a b hb hd (descentDual a b hb hd (descentGeometricHom a b hb hd P)) = _
+  rw [descentDual_comp,map_add] <;> rfl
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
+#print axioms DyadicDescent.descentDualShaHom
+#print axioms DyadicDescent.descent_dual_after_forward
+#print axioms DyadicDescent.descent_forward_after_dual
