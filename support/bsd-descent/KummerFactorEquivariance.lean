@@ -8,7 +8,7 @@ open WeierstrassCurve
 private abbrev G := Field.absoluteGaloisGroup ℚ
 private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
 
-private theorem conjugate_value (E : Affine ℚ) (m : ℕ) (c : G → X E)
+theorem conjugate_value (E : Affine ℚ) (m : ℕ) (c : G → X E)
     (mul : ∀ g h, c (g*h)=c g+(X E).ρ g (c h)) (tors : ∀ g, (2^m : ℕ) • c g=0)
     (g : G) (k : torsionLevelKernel E m) :
     c (g*k.val*g⁻¹)=(X E).ρ g (c k.val) := by
