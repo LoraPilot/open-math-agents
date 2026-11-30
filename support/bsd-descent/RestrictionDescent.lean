@@ -7,7 +7,7 @@ open scoped Classical
 open WeierstrassCurve.Affine ContinuousCohomology CategoryTheory
 
 -- From @carterleffen's merged Sha[2] proof, absoluteGaloisGroup_map_spec.
-private theorem restriction_embedding {K V : Type} [Field K] [Field V] (f : K →+* V) :
+theorem restriction_embedding {K V : Type} [Field K] [Field V] (f : K →+* V) :
     ∃ j : AlgebraicClosure K →+* AlgebraicClosure V,
       (∀ r : K, j (algebraMap K _ r) = algebraMap V _ (f r)) ∧
       ∀ (g : Field.absoluteGaloisGroup V) (x : AlgebraicClosure K),

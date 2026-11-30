@@ -1,0 +1,49 @@
+import GeneralLocalQuartic
+import RestrictionDescent
+
+namespace DyadicDescent
+open scoped Classical
+open WeierstrassCurve.Affine ContinuousCohomology CategoryTheory
+
+theorem quartic_of_restriction {K V : Type} [Field K] [CharZero K] [Field V] [CharZero V] [Algebra K V]
+    (a b r : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (hr : r ≠ 0) (t : AlgebraicClosure K) (ht : t^2=algebraMap K _ r)
+    (z : cocycles (descentModel a b).galoisRepresentation 1)
+    (hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0)
+    (hz : ∀ σ : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z σ =
+      if σ.toAlgHom t=t then 0 else Point.some 0 0 hT)
+    (res : (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K V))
+      (𝟙 _) 1).hom (π _ 1 z) = 0) : ∃ u v w : V, (u ≠ 0 ∨ v ≠ 0) ∧ algebraMap K V r*w^2=(algebraMap K V r)^2*u^4-2*algebraMap K V a*algebraMap K V r*u^2*v^2+((algebraMap K V a)^2-4*algebraMap K V b)*v^4 := by
+  let E := descentModel a b
+  let F := AlgebraicClosure V
+  let φ := Field.absoluteGaloisGroup.map (algebraMap K V)
+  obtain ⟨(P : (E.baseChange (AlgebraicClosure K)).Point),hP⟩ := DescentPrincipal.inhom_of_map_eq_zero φ z res
+  obtain ⟨j0,hj,comm⟩ := IsogenyFiber.restriction_embedding (algebraMap K V)
+  let j : AlgebraicClosure K →ₐ[K] F := ⟨j0,hj⟩
+  have eqm (g : F ≃ₐ[V] F) : j.comp (φ g).toAlgHom =
+      (g.restrictScalars K).toAlgHom.comp j := AlgHom.ext (comm g)
+  have base : E.baseChange F = descentModel (algebraMap V F (algebraMap K V a)) (algebraMap V F (algebraMap K V b)) := by
+    ext <;> simp [E,descentModel,WeierstrassCurve.baseChange,WeierstrassCurve.map] <;> rfl
+  let T : (E.baseChange F).Nonsingular 0 0 := by
+    rw [← j.map_zero]; exact (E.baseChange_nonsingular j.injective ..).mpr hT
+  have tt : (j t)^2=algebraMap V F (algebraMap K V r) := by rw [←map_pow,ht]; exact hj r
+  have nt : j t ≠ 0 := by intro h; rw [h,zero_pow (by decide)] at tt; exact (map_ne_zero (algebraMap V F)).mpr ((map_ne_zero _).mpr hr) tt.symm
+  have H (g : F ≃ₐ[V] F) :
+      Point.map (W' := E) (g.restrictScalars K).toAlgHom (Point.map (W' := E) j P) -
+      Point.map (W' := E) j P = if g (j t)=j t then 0 else Point.some 0 0 T := by
+    have h := congrArg (Point.map (W' := E) j) ((hP g).symm.trans (hz (φ g)))
+    change Point.map j (Point.map (W' := E) (φ g).toAlgHom P - P) = _ at h
+    rw [map_sub] at h
+    have e1 : Point.map (W' := E) j (Point.map (W' := E) (φ g).toAlgHom P) = Point.map (W' := E) (g.restrictScalars K).toAlgHom (Point.map (W' := E) j P) := by
+      erw [Point.map_map,Point.map_map,eqm g]
+    rw [e1] at h
+    have equiv : (φ g).toAlgHom t=t ↔ g (j t)=j t := by
+      have c : j ((φ g).toAlgHom t) = g (j t) := comm g t
+      rw [← c]; exact j.injective.eq_iff.symm
+    split_ifs at h ⊢ <;> simp_all [Point.map_some]
+  exact quartic_of_coboundary (algebraMap K V a) (algebraMap K V b) (algebraMap K V r)
+    ((map_ne_zero _).mpr hb) (by simpa [map_ofNat] using (map_ne_zero (algebraMap K V)).mpr hd)
+    (j t) nt tt (E.baseChange F) base (fun g => Point.map (W' := E) (g.restrictScalars K).toAlgHom)
+    (fun _ => rfl) (fun _ _ _ _ _ => rfl) T (Point.map j P) H
+
+end DyadicDescent
+#print axioms DyadicDescent.quartic_of_restriction
