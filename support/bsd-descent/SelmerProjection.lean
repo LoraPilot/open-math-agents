@@ -530,6 +530,42 @@ theorem twisted_orbit_annihilates (E : Affine ℚ) (c : selmerCocycles E) (V : X
   change (X E).ρ g V-c.val g = V at hg
   rw [sub_eq_iff_eq_add.mp hg]; abel
 
+/-- An odd finite invariant set for a two-torsion twist gives a Kummer
+witness explicitly: sum the points. The double of the sum is Galois-fixed. -/
+theorem odd_twisted_sum (E : Affine ℚ) (c : selmerCocycles E) (hc : (2 : ℕ) • c = 0)
+    (S : Finset (X E)) (odd : ¬ 2 ∣ S.card)
+    (stable : ∀ g, ∀ T ∈ S, (X E).ρ g T-c.val g ∈ S) :
+    let Q := ∑ T : S, T.val
+    (∀ g, c.val g = (X E).ρ g Q-Q) ∧ (∀ g, (X E).ρ g (2 • Q) = 2 • Q) := by
+  classical
+  let Q := ∑ T : S, T.val
+  have eq (g) : c.val g = (X E).ρ g Q-Q := by
+    let act (T : S) : S := ⟨(X E).ρ g T.val-c.val g,stable g _ T.property⟩
+    have inj : Function.Injective act := by
+      intro T U h
+      have e := congrArg Subtype.val h
+      have same : (X E).ρ g T.val = (X E).ρ g U.val := sub_left_injective e
+      apply Subtype.ext
+      have inv (Z : X E) : (X E).ρ g⁻¹ ((X E).ρ g Z) = Z := by
+        change ((X E).ρ g⁻¹ * (X E).ρ g) Z = Z
+        rw [← map_mul,inv_mul_cancel,map_one]; rfl
+      exact (inv _).symm.trans ((congrArg ((X E).ρ g⁻¹) same).trans (inv _))
+    let perm := Equiv.ofBijective act (Finite.injective_iff_bijective.mp inj)
+    have sum := Equiv.sum_comp perm (fun T : S => T.val)
+    change ∑ T : S, ((X E).ρ g T.val-c.val g) = ∑ T : S, T.val at sum
+    rw [Finset.sum_sub_distrib,← map_sum,Finset.sum_const,Finset.card_univ,Fintype.card_coe] at sum
+    have card : S.card = 2*(S.card/2)+1 := by omega
+    have kill : (2 : ℕ) • c.val g = 0 := congrArg (fun b : selmerCocycles E => b.val g) hc
+    have reduce : S.card • c.val g = c.val g := by
+      nth_rw 1 [card]
+      rw [add_smul,one_smul,mul_comm 2,mul_smul,kill,smul_zero,zero_add]
+    rw [reduce] at sum
+    change (X E).ρ g Q-c.val g = Q at sum
+    rw [sub_eq_iff_eq_add.mp sum]; abel
+  refine ⟨eq,fun g => sub_eq_zero.mp ?_⟩
+  rw [map_nsmul,← nsmul_sub,← eq]
+  exact congrArg (fun b : selmerCocycles E => b.val g) hc
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -546,3 +582,4 @@ end DyadicDescent
 #print axioms DyadicDescent.sha_bound_of_coordinate_degrees
 #print axioms DyadicDescent.sha_bound_of_point_field_degree
 #print axioms DyadicDescent.twisted_orbit_annihilates
+#print axioms DyadicDescent.odd_twisted_sum
