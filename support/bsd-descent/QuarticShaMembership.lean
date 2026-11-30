@@ -83,12 +83,9 @@ theorem nonzero_descent_kernel_iff {K : Type} [Field K] [NumberField K]
     exact (quadratic_class_zero_iff_quartic a b r hb hd t (nt hr tr) tr z hT hz).mp
       (congrArg Subtype.val zero)
 
-/-- A forward-kernel tower gives a Hasse failure whose class survives at every dyadic depth. -/
-theorem quartic_of_kernel_tower {K : Type} [Field K] [NumberField K]
-    (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
-    (S : ℕ → (descentModel a b).tateShafarevich)
-    (ns : S 0 ≠ 0) (kill : descentShaHom a b hb hd (S 0) = 0)
-    (half : ∀ n, 2 • S (n+1) = S n) :
+/-- One obstructed quartic represents the bottom class at every level of the given sequence. -/
+def PersistentQuartic {K : Type} [Field K] [NumberField K] (a b : K)
+    (S : ℕ → (descentModel a b).tateShafarevich) : Prop :=
     ∃ r : K, r ≠ 0 ∧ (∀ v : InfinitePlace K, LocallySolubleQuartic v.Completion a b r) ∧
       (∀ v : HeightOneSpectrum (𝓞 K), LocallySolubleQuartic (v.adicCompletion K) a b r) ∧
       ¬ LocallySolubleQuartic K a b r ∧
@@ -97,7 +94,15 @@ theorem quartic_of_kernel_tower {K : Type} [Field K] [NumberField K]
         ∃ z : cocycles (descentModel a b).galoisRepresentation 1,
         (∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
           if g.toAlgHom t=t then 0 else Point.some 0 0 hT) ∧
-        ∀ n, π _ 1 z = (2^n : ℕ) • (S n).val := by
+        ∀ n, π _ 1 z = (2^n : ℕ) • (S n).val
+
+/-- A forward-kernel tower gives a Hasse failure whose class survives at every dyadic depth. -/
+theorem quartic_of_kernel_tower {K : Type} [Field K] [NumberField K]
+    (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : ℕ → (descentModel a b).tateShafarevich)
+    (ns : S 0 ≠ 0) (kill : descentShaHom a b hb hd (S 0) = 0)
+    (half : ∀ n, 2 • S (n+1) = S n) :
+    PersistentQuartic a b S := by
   obtain ⟨z,rep,hT,r,t,hr,tr,hz⟩ := descent_kernel_quadratic a b hb hd (S 0) kill
   have nt : t ≠ 0 := by rintro rfl; exact hr (by simpa using tr.symm)
   obtain ⟨inf,fin⟩ := (quadratic_mem_sha_iff a b r hb hd hr t nt tr z hT hz).mp
@@ -111,7 +116,25 @@ theorem quartic_of_kernel_tower {K : Type} [Field K] [NumberField K]
       | succ n ih => rw [pow_succ,mul_smul,half,←ih]
     exact rep.trans (congrArg Subtype.val h)
 
+theorem persistent_quartic_of_tower {K : Type} [Field K] [NumberField K]
+    (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : ℕ → (descentModel a b).tateShafarevich) (ns : S 0 ≠ 0)
+    (two : 2 • S 0 = 0) (half : ∀ n, 2 • S (n+1) = S n) :
+    PersistentQuartic a b S ∨
+      PersistentQuartic (-2*a) (a^2-4*b) (fun n => descentShaHom a b hb hd (S n)) := by
+  by_cases kill : descentShaHom a b hb hd (S 0) = 0
+  · exact Or.inl (quartic_of_kernel_tower a b hb hd S ns kill half)
+  · have hd' : (-2*a)^2-4*(a^2-4*b) ≠ 0 := by
+      rw [show (-2*a)^2-4*(a^2-4*b)=16*b by ring]; exact mul_ne_zero (by norm_num) hb
+    apply Or.inr
+    apply quartic_of_kernel_tower _ _ hd hd' _ kill
+    · change descentShaHom a b hb hd (S 0) ∈ (descentShaHom _ _ hd hd').ker
+      rw [←dual_sha_kernel_eq_second a b hb hd hd']
+      exact (descent_dual_after_forward a b hb hd _).trans two
+    · intro n; rw [←map_nsmul,half]
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_mem_sha_iff
 #print axioms DyadicDescent.nonzero_descent_kernel_iff
 #print axioms DyadicDescent.quartic_of_kernel_tower
+#print axioms DyadicDescent.persistent_quartic_of_tower
