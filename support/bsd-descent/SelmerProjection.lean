@@ -292,6 +292,54 @@ theorem correction_orbit_annihilator (E : Affine ℚ) (c : selmerCocycles E) (n 
     rintro _ ⟨d,hd,rfl⟩; exact hd)
   simpa only [L,Subgroup.map_map,φ,MonoidHom.range_comp,Subgroup.range_subtype] using kill
 
+/-- After correcting on the kernel, every residual cocycle value is a point
+over the quotient field. This applies before choosing a Sylow subgroup. -/
+theorem corrected_values_fixed (E : Affine ℚ) (c : selmerCocycles E)
+    {F : Type*} [Group F] (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ k ∈ f.ker, c.val k = (X E).ρ k V-V) (g k) (hk : k ∈ f.ker) :
+    (X E).ρ k (c.val g - ((X E).ρ g V-V)) = c.val g - ((X E).ρ g V-V) := by
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  obtain ⟨w,_,eval⟩ := IsogenyFiber.subtract_principal E z V
+  let d := DescentPrincipal.inhom _ w
+  have val (h) : d h = c.val h - ((X E).ρ h V-V) := by
+    change DescentPrincipal.inhom _ w h = _
+    rw [eval,rep]
+  have zero (h) (hh : h ∈ f.ker) : d h = 0 := by rw [val,ker h hh,sub_self]
+  have conj : g⁻¹*k*g ∈ f.ker := by
+    change f (g⁻¹*k*g) = 1
+    simp [show f k = 1 from hk]
+  have left := DescentPrincipal.inhom_mul w k g
+  have right := DescentPrincipal.inhom_mul w g (g⁻¹*k*g)
+  change d (k*g) = d k + (X E).ρ k (d g) at left
+  change d (g*(g⁻¹*k*g)) = d g + (X E).ρ g (d (g⁻¹*k*g)) at right
+  rw [zero k hk,zero_add] at left
+  rw [zero _ conj,map_zero,add_zero,← mul_assoc,mul_inv_cancel_left] at right
+  rw [← val]
+  exact left.symm.trans right
+
+/-- A torsion-preserving principal correction on the kernel bounds Sha by
+the exponent of the fixed dyadic torsion. -/
+theorem sha_bound_of_fixed_torsion (E : Affine ℚ) (c : selmerCocycles E) (n m : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ k ∈ f.ker, c.val k = (X E).ρ k V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    (bound : ∀ T : X E, (2^n : ℕ) • T = 0 → (∀ k ∈ f.ker, (X E).ρ k T = T) → m • T = 0) :
+    m • cocycleProjection E c = 0 := by
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  apply Subtype.ext
+  change m • (cocycleProjection E c).val = 0
+  rw [projection_spec E c z rep,← map_nsmul]
+  apply DescentPrincipal.π_eq_zero_of_inhom _ (m • V)
+  intro g
+  have kill : (2^n : ℕ) • c.val g = 0 := congrArg (fun b : selmerCocycles E => b.val g) hc
+  have tors : (2^n : ℕ) • (c.val g-((X E).ρ g V-V)) = 0 := by
+    rw [nsmul_sub,kill,nsmul_sub,← map_nsmul,rational,sub_self,sub_zero]
+  have zero := bound _ tors (corrected_values_fixed E c f V ker g)
+  rw [nsmul_sub,nsmul_sub] at zero
+  rw [inhom_multiple,rep,map_nsmul]
+  exact sub_eq_zero.mp zero
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -301,3 +349,5 @@ end DyadicDescent
 #print axioms DyadicDescent.correction_stabilizer_index
 #print axioms DyadicDescent.correction_relative_index
 #print axioms DyadicDescent.correction_orbit_annihilator
+#print axioms DyadicDescent.corrected_values_fixed
+#print axioms DyadicDescent.sha_bound_of_fixed_torsion
