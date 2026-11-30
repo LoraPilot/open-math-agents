@@ -1,5 +1,6 @@
 import QuarticTangents
-import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.RingTheory.Valuation.Integers
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 namespace DyadicDescent
 
@@ -44,6 +45,56 @@ theorem opposite_tangents_no_common_zero {F : Type*} [Field F]
   subst Y
   simpa using pt
 
+open IsLocalRing
+
+theorem primitive_tangent_unit {R : Type*} [CommRing R] [IsLocalRing R]
+    (b r x y z X Y Z : R) (n2 : IsUnit (2:R)) (nb : IsUnit b) (nr : IsUnit r) (nz : IsUnit z)
+    (base : x^2=4*b*y^2+r*z^2) (pt : X^2=4*b*Y^2+r*Z^2)
+    (prim : IsUnit X ∨ IsUnit Y ∨ IsUnit Z) :
+    IsUnit (conicPolar b r x y z X Y Z) ∨ IsUnit (conicPolar b r x y (-z) X Y Z) := by
+  let j := residue R
+  have un (t : R) : j t ≠ 0 ↔ IsUnit t := residue_ne_zero_iff_isUnit t
+  by_contra! neither
+  have lt := not_not.mp (mt (un _).mp neither.1)
+  have rt := not_not.mp (mt (un _).mp neither.2)
+  have bad := opposite_tangents_no_common_zero (j b) (j r) (j x) (j y) (j z) (j X) (j Y) (j Z)
+    (by simpa [map_ofNat] using (un _).mpr n2) ((un _).mpr nb) ((un _).mpr nr) ((un _).mpr nz)
+    (by simpa [map_ofNat] using congrArg j base) (by simpa [map_ofNat] using congrArg j pt)
+    (by simpa [conicPolar,map_ofNat] using lt) (by simpa [conicPolar,map_ofNat] using rt)
+  rcases prim with h|h|h
+  · exact (un _).mpr h bad.1
+  · exact (un _).mpr h bad.2.1
+  · exact (un _).mpr h bad.2.2
+
+/-- A primitive integral conic point forces an unramified twist including the exceptional tangent fiber. -/
+theorem square_valuation_of_primitive_tangent {F Γ R : Type*}
+    [Field F] [LinearOrderedCommGroupWithZero Γ] [CommRing R] [IsLocalRing R] [Algebra R F]
+    (ν : Valuation F Γ) (ints : ν.Integers R) (b r x y z X Y Z : R)
+    (n2 : IsUnit (2:R)) (nb : IsUnit b) (nr : IsUnit r) (nz : IsUnit z)
+    (base : x^2=4*b*y^2+r*z^2) (pt : X^2=4*b*Y^2+r*Z^2)
+    (prim : IsUnit X ∨ IsUnit Y ∨ IsUnit Z) (c s h : F)
+    (ev : algebraMap R F (conicPolar b r x y z X Y Z)=c*s^2)
+    (quad : algebraMap R F (4*b)*h^2=2*c*algebraMap R F (x*X-4*b*y*Y)-c^2*s^2) : IsSquare (ν c) := by
+  let j := algebraMap R F
+  rcases primitive_tangent_unit b r x y z X Y Z n2 nb nr nz base pt prim with hu|hu
+  · have unit := ints.one_of_isUnit hu
+    rw [ev,map_mul,map_pow] at unit
+    have ns : s ≠ 0 := by rintro rfl; simp at unit
+    refine ⟨(ν s)⁻¹,?_⟩
+    rw [←mul_inv_rev,←pow_two,←one_div,eq_div_iff (pow_ne_zero _ ((map_ne_zero ν).mpr ns))]
+    exact unit
+  · have n4 : IsUnit (4:R) := by rw [show (4:R)=2*2 by ring]; exact n2.mul n2
+    have both : j (4*b)*h^2=c*j (conicPolar b r x y (-z) X Y Z) := by
+      change j (conicPolar b r x y z X Y Z)=c*s^2 at ev
+      change j (4*b)*h^2=2*c*j (x*X-4*b*y*Y)-c^2*s^2 at quad
+      simp only [conicPolar,map_sub,map_mul,map_neg] at ev quad ⊢
+      linear_combination quad+c*ev
+    have val := congrArg ν both
+    rw [map_mul ν, map_pow ν, map_mul ν c,ints.one_of_isUnit (n4.mul nb),ints.one_of_isUnit hu,one_mul,mul_one] at val
+    exact ⟨ν h,by rw [←pow_two]; exact val.symm⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.square_valuation_of_opposite_tangent_unit
 #print axioms DyadicDescent.opposite_tangents_no_common_zero
+#print axioms DyadicDescent.primitive_tangent_unit
+#print axioms DyadicDescent.square_valuation_of_primitive_tangent
