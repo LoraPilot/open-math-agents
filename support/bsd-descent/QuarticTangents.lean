@@ -84,8 +84,42 @@ theorem tangent_lift_zero_fiber {F : Type*} [Field F] [CharZero F]
     refine ⟨h*z,by ring,?_⟩
     linear_combination -2*z^2*eq-2*c*k*base
 
+/-- Any soluble conic in this family admits a tangent base point in the z ≠ 0 chart. -/
+theorem conic_basepoint_nonzero_z {F : Type*} [Field F] [CharZero F] (b r : F)
+    (nb : b ≠ 0) (x y z : F) (n : x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0)
+    (base : x^2=4*b*y^2+r*z^2) :
+    ∃ X Y Z : F, Z ≠ 0 ∧ X^2=4*b*Y^2+r*Z^2 := by
+  by_cases h : z = 0
+  · subst z
+    have eq : x^2=4*b*y^2 := by simpa using base
+    have nx : x ≠ 0 := by
+      rintro rfl
+      have ny : y ≠ 0 := by simpa using n
+      simpa [nb, ny] using eq
+    refine ⟨x*(1+r),y*(1-r),2*x,mul_ne_zero (by norm_num) nx,?_⟩
+    linear_combination (1-r)^2*eq
+  · exact ⟨x,y,z,h,base⟩
+
+/-- The homogeneous pair of quadrics has no projective point over u = v = 0. -/
+theorem tangent_projection_defined {F : Type*} [Field F] [CharZero F]
+    (a b r x y c u v s h : F) (nb : b ≠ 0) (nc : c ≠ 0)
+    (point : u ≠ 0 ∨ v ≠ 0 ∨ s ≠ 0 ∨ h ≠ 0)
+    (cross : s*h=y*(r*u^2-a*v^2)-x*v^2)
+    (quad : 4*b*h^2=2*c*(x*(r*u^2-a*v^2)-4*b*y*v^2)-c^2*s^2) :
+    u ≠ 0 ∨ v ≠ 0 := by
+  by_contra! zeros
+  obtain ⟨rfl,rfl⟩ := zeros
+  simp at cross quad point
+  rcases cross with hs | hh
+  · simp [hs, nb] at quad
+    simp [hs, quad] at point
+  · simp [hh, nc] at quad
+    simp [hh, quad] at point
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
 #print axioms DyadicDescent.tangent_lift_quadrics
 #print axioms DyadicDescent.tangent_lift_zero_fiber
+#print axioms DyadicDescent.conic_basepoint_nonzero_z
+#print axioms DyadicDescent.tangent_projection_defined
