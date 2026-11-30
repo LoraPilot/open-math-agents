@@ -288,6 +288,64 @@ theorem no_growth_iff_kummer_generators (E : Affine ℚ) [E.IsElliptic] (n : ℕ
     obtain ⟨u,hu⟩ := (selmer_dyadic_image E 1 _).mpr two
     exact hu ▸ le ((selmer_finite_lift_iff E u n).mpr ⟨x,hu.symm⟩)
 
+/-- The first-level image reaches its intersection over all depths at a
+finite level. This assertion alone does not put that image in the Kummer kernel. -/
+theorem persistent_selmer_generators (E : Affine ℚ) [E.IsElliptic] :
+    ∃ N : ℕ, ∃ S : Finset (SelmerTwo E),
+      (∀ n ≥ N, (selmerToFirst E n).range = AddSubgroup.closure (S : Set _)) ∧
+      (∀ u ∈ S, ∀ n, u ∈ (selmerToFirst E n).range) := by
+  classical
+  have : Finite (Z E) := Set.finite_coe_iff.mpr (by
+    change {c : selmerCocycles E | 2 • c = 0}.Finite
+    simpa using finite_selmer_level E 1)
+  have : Finite (SelmerTwo E) := Quotient.finite _
+  let R (n : ℕ) := (selmerToFirst E n).range
+  have dec : Antitone R := by
+    apply antitone_nat_of_succ_le
+    rintro n u ⟨a,rfl⟩
+    exact ⟨selmerDouble E _ a,rfl⟩
+  let card (n : ℕ) := Nat.card (R n)
+  have ex : ∃ k, ∃ n, card n = k := ⟨_,0,rfl⟩
+  obtain ⟨N,hN⟩ := Nat.find_spec ex
+  have stable (n : ℕ) (hn : N ≤ n) : R n = R N := by
+    apply AddSubgroup.eq_of_le_of_card_ge (dec hn)
+    change card N ≤ card n
+    rw [hN]
+    exact Nat.find_min' ex ⟨n,rfl⟩
+  have fg : (R N).FG := (AddGroup.fg_iff_addSubgroup_fg _).mp inferInstance
+  obtain ⟨S,gen⟩ := fg
+  refine ⟨N,S,fun n hn => (stable n hn).trans gen.symm,?_⟩
+  intro u hu n
+  have base : u ∈ R N := gen ▸ AddSubgroup.subset_closure hu
+  rcases le_total n N with le|le
+  · exact dec le base
+  · change u ∈ R n
+    rw [stable n le]
+    exact base
+
+/-- It suffices to exclude each non-Kummer first-level class at its own
+finite depth. There is no need to prescribe a common cutoff in advance. -/
+theorem stabilization_iff_individual_selmer_cutoffs (E : Affine ℚ) [E.IsElliptic] :
+    (∃ n, NoGrowthAt E n) ↔ ∀ u : SelmerTwo E, selmerTwoToSha E u ≠ 0 →
+      ∃ n, u ∉ (selmerToFirst E n).range := by
+  classical
+  obtain ⟨N,S,stable,persistent⟩ := persistent_selmer_generators E
+  constructor
+  · rintro ⟨n,stop⟩ u nonzero
+    refine ⟨n,fun mem => nonzero ?_⟩
+    obtain ⟨x,hx⟩ := (selmer_finite_lift_iff E u n).mp mem
+    have two := (selmer_dyadic_image E 1 _).mp ⟨u,rfl⟩
+    have kill : (2^(n+1) : ℕ) • x = 0 := by rw [pow_succ',mul_smul,hx]; simpa using two
+    exact hx.symm.trans (stop x kill)
+  · intro cut
+    refine ⟨N,(no_growth_iff_kummer_generators E N S (fun u hu => persistent u hu N)
+      ((stable N le_rfl).le.trans le_sup_left)).mpr ?_⟩
+    intro u hu
+    apply (selmer_two_kernel_iff E u).mp
+    by_contra h
+    obtain ⟨n,absent⟩ := cut u h
+    exact absent (persistent u hu n)
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
 #print axioms DyadicDescent.kummer_classes_equal_iff
@@ -299,3 +357,4 @@ end DyadicDescent
 #print axioms DyadicDescent.compatible_selmer_lift_with_base
 #print axioms DyadicDescent.selmer_finite_lift_iff
 #print axioms DyadicDescent.no_growth_iff_kummer_generators
+#print axioms DyadicDescent.stabilization_iff_individual_selmer_cutoffs
