@@ -5,7 +5,7 @@ namespace IsogenyFiber
 open WeierstrassCurve.Affine Filter
 open scoped Classical
 
-private theorem extend_add {A B : Type*} [AddCommGroup A] [AddCommGroup B] [Infinite A]
+theorem extend_add {A B : Type*} [AddCommGroup A] [AddCommGroup B] [Infinite A]
     (f : A → B) (H : ∀ x, ∀ᶠ y in cofinite, f (x+y)=f x+f y) :
     ∀ x y, f (x+y)=f x+f y := by
   intro x y

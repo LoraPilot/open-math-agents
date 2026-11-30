@@ -9,11 +9,11 @@ variable {K : Type*} [Field K] [CharZero K]
 def descentModel (a b : K) : Affine K := ⟨0,a,0,b,0⟩
 
 omit [CharZero K] in
-private theorem model_eq (a b x y : K) :
+theorem model_eq (a b x y : K) :
     (descentModel a b).Equation x y ↔ y^2=x^3+a*x^2+b*x := by
   simp [Affine.equation_iff,descentModel]
 
-private theorem model_smooth (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+theorem model_smooth (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
     {x y : K} (h : y^2=x^3+a*x^2+b*x) : (descentModel a b).Nonsingular x y := by
   apply (Affine.equation_iff_nonsingular_of_Δ_ne_zero _).mp ((model_eq ..).mpr h)
   have eq : (descentModel a b).Δ = 16*b^2*(a^2-4*b) := by
