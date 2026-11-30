@@ -1,4 +1,6 @@
 import PrimeIsogenousSha
+import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-! The exceptional target point has a rational preimage on the prime twists.
 Hence any failure of surjectivity detects the remaining descent squareclass. -/
@@ -144,7 +146,34 @@ theorem descent_prime_of_primitive_point (p : ℕ) [Fact p.Prime] (hp : p % 4 = 
     rw [show (fun (x y : ℚ) => Classical.propDecidable (x = y)) = instDecidableEqRat from Subsingleton.elim _ _] at comp
     refine Eq.trans ?_ comp
     rw [hQ]
-    simp only [scaleDoubleModel,twoIsogeny,dif_neg hu,Point.some.injEq,ix,iy,and_self]
+    simp only [scaleDoubleModel,twoIsogeny,dif_neg hu,ix,iy]
+
+theorem primitive_of_positive_rank (M : Type*) [AddCommGroup M] [Module.Finite ℤ M]
+    (rank : 0 < Module.finrank ℤ M) :
+    ∃ P : M, ∀ T : M, T = -T → ∀ Q : M, P+T ≠ Q+Q := by
+  classical
+  let N := Submodule.torsion ℤ M
+  let B := Module.finBasis ℤ (M ⧸ N)
+  have pos : 0 < Module.finrank ℤ (M ⧸ N) := by
+    rwa [finrank_quotient_eq_of_le_torsion (show N ≤ Submodule.torsion ℤ M from le_rfl)]
+  let i : Fin (Module.finrank ℤ (M ⧸ N)) := ⟨0,pos⟩
+  obtain ⟨P,hP⟩ := N.mkQ_surjective (B i)
+  let f := (B.coord i).comp N.mkQ
+  have one : f P = 1 := by simp [f,hP]
+  refine ⟨P,fun T ht Q eq => ?_⟩
+  have hT := congrArg f ht
+  have hQ := congrArg f eq
+  simp only [map_neg,map_add,one] at hT hQ
+  omega
+
+theorem sha_layers_of_positive_rank (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
+    [Module.Finite ℤ (curve (-(p : ℚ)^2)).Point]
+    (rank : 0 < Module.finrank ℤ (curve (-(p : ℚ)^2)).Point) (n : ℕ) :
+    Nat.card {S : (curve (-(p : ℚ)^2)).tateShafarevich // (2^n : ℕ) • S = 0} = 1 ∧
+    Nat.card {S : (curve (4*(p : ℚ)^2)).tateShafarevich // (2^n : ℕ) • S = 0} = 1 := by
+  obtain ⟨P,hP⟩ := primitive_of_positive_rank _ rank
+  have cert := descent_prime_of_primitive_point p hp P hP
+  exact ⟨prime_sha_layer_card_of_certificate p cert n,prime_isogenous_sha_layer_card_of_certificate p cert n⟩
 
 end IsogenyFiber
 #print axioms IsogenyFiber.descent_prime_of_isogeny_cokernel
@@ -152,3 +181,4 @@ end IsogenyFiber
 #print axioms IsogenyFiber.root_add_abscissa
 #print axioms IsogenyFiber.square_abscissa_after_translation
 #print axioms IsogenyFiber.descent_prime_of_primitive_point
+#print axioms IsogenyFiber.sha_layers_of_positive_rank
