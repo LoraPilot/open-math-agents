@@ -81,6 +81,48 @@ theorem eventual_sha_growth_factor (E : Affine ℚ) [E.IsElliptic] :
   have ge : c N ≤ c n := hN ▸ Nat.find_min' ex ⟨n,rfl⟩
   exact (layer_growth E n).symm.trans (congrArg (Nat.card (DyadicLayer E n) * ·) (le_antisymm le ge))
 
+/-- A single finite cover of a dyadic Selmer group by fewer than 2^n cosets
+of the Kummer kernel is equivalent to stabilization. -/
+theorem stabilization_iff_selmer_coset_cover (E : Affine ℚ) [E.IsElliptic] :
+    (∃ N, ∀ n ≥ N, Nat.card (DyadicLayer E n) ≠ 0 ∧
+      Nat.card (DyadicLayer E (n+1)) = Nat.card (DyadicLayer E n)) ↔
+    ∃ n : ℕ, ∃ reps : Finset (SelmerAt E (2^n)), reps.card < 2^n ∧
+      ∀ a, ∃ b ∈ reps, a-b ∈ (selmerAtToSha E (2^n)).ker := by
+  classical
+  rw [stabilization_iff_subtower_count]
+  have image (n : ℕ) : (selmerAtToSha E (2^n)).range = DyadicLayer E n := by
+    ext x
+    exact selmer_dyadic_image E n x
+  have size (n : ℕ) : Finite (DyadicLayer E n) := Set.finite_coe_iff.mpr
+    (OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.layer_finite
+      (Set.finite_coe_iff.mp (OMA.solution E)) n)
+  constructor
+  · rintro ⟨n,small⟩
+    let f := selmerAtToSha E (2^n)
+    letI : Finite f.range := by change Finite (selmerAtToSha E (2^n)).range; rw [image]; exact size n
+    letI := Fintype.ofFinite f.range
+    let lift := Function.surjInv f.rangeRestrict_surjective
+    have back := Function.rightInverse_surjInv f.rangeRestrict_surjective
+    refine ⟨n,Finset.univ.image lift,lt_of_le_of_lt Finset.card_image_le ?_,?_⟩
+    · rw [Finset.card_univ,← Nat.card_eq_fintype_card]
+      change Nat.card (selmerAtToSha E (2^n)).range < _
+      rwa [image]
+    · intro a
+      refine ⟨lift (f.rangeRestrict a),Finset.mem_image_of_mem _ (Finset.mem_univ _),?_⟩
+      exact (map_sub f _ _).trans (sub_eq_zero.mpr (congrArg Subtype.val (back (f.rangeRestrict a))).symm)
+  · rintro ⟨n,reps,small,covers⟩
+    let f := selmerAtToSha E (2^n)
+    have onto : Function.Surjective (fun b : reps => f.rangeRestrict b.val) := by
+      rintro ⟨_,a,rfl⟩
+      obtain ⟨b,hb,eq⟩ := covers a
+      refine ⟨⟨b,hb⟩,Subtype.ext ?_⟩
+      change f (a-b) = 0 at eq
+      exact (sub_eq_zero.mp ((map_sub f a b).symm.trans eq)).symm
+    refine ⟨n,?_⟩
+    rw [← image n]
+    exact lt_of_le_of_lt (Nat.card_le_card_of_surjective _ onto) (by simpa using small)
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
+#print axioms DyadicDescent.stabilization_iff_selmer_coset_cover
