@@ -241,6 +241,45 @@ theorem no_growth_of_point_field_degrees (E : Affine ℚ) [E.IsElliptic] (k B : 
     intro x y h order dvd
     exact (Nat.not_lt_of_ge (Nat.le_of_dvd pos dvd)) (bound.trans_lt (large x y h order))
 
+/-- At the bottom of a dyadic lift, an odd twisted orbit detects precisely
+the vanishing needed for stabilization. A global correction gives orbit size one. -/
+theorem no_growth_iff_odd_twisted_orbit (E : Affine ℚ) [E.IsElliptic] (n : ℕ) :
+    NoGrowthAt E n ↔ ∀ c : selmerCocycles E, (2^(n+1) : ℕ) • c = 0 →
+      ∃ V : E.galoisRepresentation, ¬ 2 ∣ (Set.range (fun g =>
+        E.galoisRepresentation.ρ g V - (2^n : ℕ) • c.val g)).ncard := by
+  classical
+  constructor
+  · intro stop c hc
+    let b := (2^n : ℕ) • c
+    have killed : (2^(n+1) : ℕ) • cocycleProjection E c = 0 := by rw [← map_nsmul,hc,map_zero]
+    have trivial : cocycleProjection E b = 0 := (map_nsmul _ _ _).trans (stop _ killed)
+    obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp b.property
+    have hz := projection_spec E b z rep
+    rw [trivial] at hz
+    obtain ⟨V,eq⟩ := DescentPrincipal.inhom_of_π_eq_zero z hz.symm
+    rw [rep] at eq
+    refine ⟨V,?_⟩
+    have single (g) : E.galoisRepresentation.ρ g V - (2^n : ℕ) • c.val g = V := by
+      change _ - b.val g = V
+      rw [eq]; abel
+    simp [single]
+  · intro test s hs
+    obtain ⟨c,hc,proj⟩ := projection_dyadic_surjective E (n+1) s hs
+    obtain ⟨V,odd⟩ := test c hc
+    let b := (2^n : ℕ) • c
+    have ann := (twisted_orbit_annihilates E b V).2
+    have hb : cocycleProjection E b = (2^n : ℕ) • s := (map_nsmul _ _ _).trans (congrArg _ proj)
+    rw [hb] at ann
+    by_contra ne
+    have order : addOrderOf ((2^n : ℕ) • s) = 2^((0 : ℕ)+1) := by
+      apply addOrderOf_eq_prime_pow
+      · simpa using ne
+      · simpa only [zero_add,pow_one,← mul_smul,← pow_succ'] using hs
+    have dvd := addOrderOf_dvd_iff_nsmul_eq_zero.mpr ann
+    rw [order] at dvd
+    apply odd
+    exact dvd
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
@@ -249,3 +288,4 @@ end DyadicDescent
 #print axioms DyadicDescent.finite_principal_equivalence
 #print axioms DyadicDescent.no_growth_of_splitting_indices
 #print axioms DyadicDescent.no_growth_of_point_field_degrees
+#print axioms DyadicDescent.no_growth_iff_odd_twisted_orbit
