@@ -41,5 +41,29 @@ theorem quadratic_class_zero_iff_quartic {K : Type} [Field K] [CharZero K]
         rw [←map_pow,tr]; exact g.commutes _)
     exact DescentPrincipal.π_eq_zero_of_inhom z P (fun g => (values g).trans (hP g).symm)
 
+/-- Multiplication by the complementary discriminant preserves the descent class itself. -/
+theorem quadratic_class_mul_discriminant {K : Type} [Field K] [CharZero K]
+    (a b r : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (t u : AlgebraicClosure K) (nt : t ≠ 0) (nu : u ≠ 0)
+    (tr : t^2=algebraMap K _ r) (ud : u^2=algebraMap K _ (a^2-4*b))
+    (z w : cocycles (descentModel a b).galoisRepresentation 1)
+    (hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0)
+    (hz : ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
+      if g.toAlgHom t=t then 0 else Point.some 0 0 hT)
+    (hw : ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ w g =
+      if g.toAlgHom (t*u)=t*u then 0 else Point.some 0 0 hT) :
+    π _ 1 w = π _ 1 z := by
+  obtain ⟨_,q,hq,_⟩ := quadratic_kernel_cocycle a b hb hd _ u nu ud
+  have zero := (quadratic_class_zero_iff_quartic a b _ hb hd u nu ud q hT hq).mpr
+    ⟨0,1,1,Or.inr one_ne_zero,by ring⟩
+  have two : Point.some 0 0 hT + Point.some 0 0 hT = 0 := by
+    apply Point.add_self_of_Y_eq
+    simp [descentModel,WeierstrassCurve.baseChange,WeierstrassCurve.map,negY]
+  have add := DescentPrincipal.class_add_of_inhom z q w (fun g => by
+    rw [hw,hz,hq]
+    exact QuadraticCharacter.of_root_mul r _ t u tr ud nt nu _ two g)
+  simpa [zero] using add
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_class_zero_iff_quartic
+#print axioms DyadicDescent.quadratic_class_mul_discriminant
