@@ -167,6 +167,24 @@ theorem tangent_change_twist {F : Type*} [Field F] [CharZero F]
   field_simp
   linear_combination gram/2
 
+
+/-- Multiplying the twist by a square gives an invertible change of the two lift coordinates,
+including where either coordinate vanishes. -/
+theorem tangent_lift_squareclass {F : Type*} [Field F] (b D L c k : F) (nk : k ≠ 0) :
+    (∃ s h : F, s*h=D ∧ 4*b*h^2=2*c*L-c^2*s^2) ↔
+    ∃ s h : F, s*h=D ∧ 4*b*h^2=2*(c*k^2)*L-(c*k^2)^2*s^2 := by
+  constructor
+  · rintro ⟨s,h,cross,quad⟩
+    refine ⟨s/k,k*h,?_,?_⟩
+    · rw [←cross]; field_simp
+    · field_simp
+      linear_combination quad
+  · rintro ⟨s,h,cross,quad⟩
+    refine ⟨s*k,h/k,?_,?_⟩
+    · rw [←cross]; field_simp
+    · field_simp
+      linear_combination quad
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -176,3 +194,4 @@ end DyadicDescent
 #print axioms DyadicDescent.tangent_projection_defined
 #print axioms DyadicDescent.tangent_quadrics_quartic_image
 #print axioms DyadicDescent.tangent_change_twist
+#print axioms DyadicDescent.tangent_lift_squareclass
