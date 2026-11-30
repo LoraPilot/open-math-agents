@@ -10,7 +10,7 @@ private abbrev C := AlgebraicClosure ℚ
 noncomputable def castPoints {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K}
     (e : U=V) : U.Point ≃+ V.Point := by subst V; exact AddEquiv.refl _
 
-private theorem cast_some {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K} (e : U=V)
+theorem cast_some {K : Type*} [Field K] {U V : WeierstrassCurve.Affine K} (e : U=V)
     (x y : K) (h : U.Nonsingular x y) :
     castPoints e (.some x y h) = .some x y (e ▸ h) := by subst V; rfl
 
