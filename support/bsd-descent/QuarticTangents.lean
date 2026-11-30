@@ -286,6 +286,31 @@ theorem tangent_radical_conjugation_square {F : Type*} [Field F] (σ : F ≃+* F
     apply mul_left_cancel₀ nm
     linear_combination (σ (σ v))*neg-v*mapped
 
+
+/-- Choose a base point over the original field on which both denominators
+of the tangent radical construction are nonzero, including for split r. -/
+theorem tangent_basepoint_nonzero_yz {F : Type*} [Field F] [CharZero F]
+    (b r x y z : F) (nb : b ≠ 0) (nr : r ≠ 0) (n : x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0)
+    (base : x^2=4*b*y^2+r*z^2) :
+    ∃ X Y Z : F, Y ≠ 0 ∧ Z ≠ 0 ∧ X^2=4*b*Y^2+r*Z^2 := by
+  obtain ⟨u,v,w,nw,eq⟩ := conic_basepoint_nonzero_z b r nb x y z n base
+  by_cases h : v=0
+  · subst v
+    have norm : u^2=r*w^2 := by simpa using eq
+    have nu : u ≠ 0 := fun hu => (mul_ne_zero nr (pow_ne_zero 2 nw)) (by simpa [hu] using norm.symm)
+    have param (d : F) (nd : d ≠ 0) (ok : 1-4*b*d^2 ≠ 0) :
+        ∃ X Y Z : F, Y ≠ 0 ∧ Z ≠ 0 ∧ X^2=4*b*Y^2+r*Z^2 := by
+      refine ⟨u*(1+4*b*d^2),2*d*u,w*(1-4*b*d^2),
+        mul_ne_zero (mul_ne_zero (by norm_num) nd) nu,mul_ne_zero nw ok,?_⟩
+      linear_combination (1-4*b*d^2)^2*norm
+    by_cases bad : 1-4*b=0
+    · apply param 2 (by norm_num)
+      intro zero
+      have impossible : (3:F)=0 := by linear_combination 4*bad-zero
+      norm_num at impossible
+    · exact param 1 one_ne_zero (by simpa using bad)
+  · exact ⟨u,v,w,h,nw,eq⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -301,3 +326,4 @@ end DyadicDescent
 #print axioms DyadicDescent.split_tangent_zero_squareclass
 #print axioms DyadicDescent.split_tangent_label_norm
 #print axioms DyadicDescent.tangent_radical_conjugation_square
+#print axioms DyadicDescent.tangent_basepoint_nonzero_yz

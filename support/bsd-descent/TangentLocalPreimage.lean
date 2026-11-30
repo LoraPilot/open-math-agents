@@ -158,6 +158,32 @@ theorem local_tangent_infinity_square {F : Type*} [Field F] [CharZero F]
   field_simp
   linear_combination -(X+t*Z)*eq+r*u^2*factor-4*b*Y^2*u^2*tr
 
+
+/-- A square root of the tangent preimage abscissa supplies the two chord
+parameters. The resulting lift is always affine away from the discriminant. -/
+theorem local_chord_parameters {F : Type*} [Field F] [CharZero F]
+    (a b t u w k B : F) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (bs : B^2=b)
+    (quartic : t^2*w^2=t^4*u^4-2*a*t^2*u^2+(a^2-4*b))
+    (square : k^2=(t^2*u^2-a+t*w)/2) :
+    let p := t*u
+    let l := B/k
+    k ≠ 0 ∧ k*l=B ∧ p^2=k^2+a+l^2 ∧
+      2*k^2+a+2*p*k ≠ 0 ∧
+      (2*k*(2*k^2+a+2*p*k))^2=(2*k^2+a+2*p*k)^3-2*a*(2*k^2+a+2*p*k)^2+
+        (a^2-4*b)*(2*k^2+a+2*p*k) := by
+  intro p l
+  have q : (k^2)^2-(p^2-a)*k^2+b=0 := by
+    unfold p; rw [square]; linear_combination quartic/4
+  have nk : k ≠ 0 := fun h => hb (by simpa [h] using q)
+  have rel : p^2=k^2+a+l^2 := by
+    unfold l; field_simp; linear_combination -q-bs
+  have curve : (p*k^2)^2=(k^2)^3+a*(k^2)^2+b*k^2 := by linear_combination -k^2*q
+  have pre := normalized_dual_preimage_radical a b k (p*k^2) nk hd curve
+  have cancel : 2*(p*k^2)/k=2*p*k := by field_simp
+  dsimp only at pre
+  rw [cancel] at pre
+  exact ⟨nk,by unfold l; field_simp,rel,pre.1,pre.2.1⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.normalized_dual_preimage_radical
 #print axioms DyadicDescent.local_tangent_multiplier_norm
@@ -166,3 +192,4 @@ end DyadicDescent
 #print axioms DyadicDescent.local_swap_chord
 #print axioms DyadicDescent.local_tangent_zero_multiplier
 #print axioms DyadicDescent.local_tangent_infinity_square
+#print axioms DyadicDescent.local_chord_parameters
