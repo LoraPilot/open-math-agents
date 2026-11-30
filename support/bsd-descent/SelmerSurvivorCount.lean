@@ -122,7 +122,45 @@ theorem stabilization_iff_selmer_coset_cover (E : Affine ℚ) [E.IsElliptic] :
     rw [← image n]
     exact lt_of_le_of_lt (Nat.card_le_card_of_surjective _ onto) (by simpa using small)
 
+/-- At a specified depth, any finite descent invariant separating distinct Sha
+images bounds the exponent. Only the values attained by Selmer classes count. -/
+theorem stabilization_depth_of_finite_signatures (E : Affine ℚ) [E.IsElliptic] (n : ℕ)
+    {D : Type*} (signature : SelmerAt E (2^(n+1)) → D) [Finite (Set.range signature)]
+    (separates : ∀ a b, signature a = signature b → a-b ∈ (selmerAtToSha E (2^(n+1))).ker)
+    (small : Nat.card (Set.range signature) < 2^(n+1)) :
+    ∀ m ≥ n, Nat.card (DyadicLayer E m) ≠ 0 ∧
+      Nat.card (DyadicLayer E (m+1)) = Nat.card (DyadicLayer E m) := by
+  classical
+  let L := DyadicLayer E (n+1)
+  let lift (x : L) := ((selmer_dyadic_image E (n+1) x.val).mpr x.property).choose
+  have spec (x : L) : selmerAtToSha E _ (lift x) = x.val :=
+    ((selmer_dyadic_image E (n+1) x.val).mpr x.property).choose_spec
+  let f (x : L) : Set.range signature := ⟨signature (lift x),lift x,rfl⟩
+  have inj : Function.Injective f := by
+    intro x y h
+    have e := separates _ _ (congrArg Subtype.val h)
+    change selmerAtToSha E _ (lift x-lift y) = 0 at e
+    rwa [map_sub,spec,spec,sub_eq_zero,Subtype.val_inj] at e
+  have : Finite L := Finite.of_injective f inj
+  have bound := lt_of_le_of_lt (Nat.card_le_card_of_injective f inj) small
+  have stop : NoGrowthAt E n := by
+    intro s hs
+    let x : L := ⟨s,hs⟩
+    by_contra h
+    have ord : addOrderOf x = 2^(n+1) := by
+      apply addOrderOf_eq_prime_pow
+      · intro hz; exact h (congrArg Subtype.val hz)
+      · exact Subtype.ext hs
+    exact (Nat.not_lt_of_ge (addOrderOf_le_card (x := x))) (bound.trans_eq ord.symm)
+  intro m hm
+  rw [no_growth_persists E n stop m hm,no_growth_persists E n stop (m+1) (by omega)]
+  have : Finite (DyadicLayer E n) := Set.finite_coe_iff.mpr
+    (OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.layer_finite
+      (Set.finite_coe_iff.mp (OMA.solution E)) n)
+  exact ⟨Nat.card_pos.ne',rfl⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
 #print axioms DyadicDescent.stabilization_iff_selmer_coset_cover
+#print axioms DyadicDescent.stabilization_depth_of_finite_signatures

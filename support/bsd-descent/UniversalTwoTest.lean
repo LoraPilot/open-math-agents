@@ -105,7 +105,7 @@ private theorem layer_increasing (E : Affine ℚ) {i j : ℕ} (h : i≤j) :
     DyadicLayer E i ≤ DyadicLayer E j :=
   fun _ hx => OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R1.pow_smul_eq_zero_of_le h hx
 
-private theorem no_growth_persists (E : Affine ℚ) (n : ℕ) (h : NoGrowthAt E n)
+theorem no_growth_persists (E : Affine ℚ) (n : ℕ) (h : NoGrowthAt E n)
     (i : ℕ) (hi : n ≤ i) : DyadicLayer E i = DyadicLayer E n := by
   apply le_antisymm _ (layer_increasing _ hi)
   induction i, hi using Nat.le_induction with
