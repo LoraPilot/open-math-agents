@@ -155,6 +155,49 @@ theorem descent_kernel_representative [NumberField K] (hb : b ≠ 0) (hd : a^2-4
   change descentGeometricHom a b hb hd (DescentPrincipal.inhom X z g) = _ at principal
   erw [adjust,map_sub,map_sub,descentGeometric_equivariant,principal,sub_self]
 
+open ContinuousCohomology in
+theorem descent_kernel_quadratic [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : (descentModel a b).tateShafarevich) (kill : descentShaHom a b hb hd S = 0) :
+    ∃ z : cocycles (descentModel a b).galoisRepresentation 1, π _ 1 z = S.val ∧
+      ∃ hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0,
+      ∃ r : K, ∃ t : AlgebraicClosure K, r ≠ 0 ∧ t^2=A r ∧
+        ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
+          if g.toAlgHom t=t then 0 else Point.some 0 0 hT := by
+  obtain ⟨z,rep,ker⟩ := descent_kernel_representative a b hb hd S kill
+  let E := descentModel a b
+  have hT : (E.baseChange (AlgebraicClosure K)).Nonsingular 0 0 := by
+    rw [show E.baseChange (AlgebraicClosure K) = _ from source_bc a b]
+    exact model_smooth _ _ ((map_ne_zero A).mpr hb) (geom_hd a b hd) (by ring)
+  have values (g : Field.absoluteGaloisGroup K) : DescentPrincipal.inhom _ z g=0 ∨
+      DescentPrincipal.inhom _ z g=Point.some 0 0 hT := by
+    let e := castPoints (source_bc a b)
+    have zero := ker g
+    change castPoints (target_bc a b).symm (descentIsogenyHom _ _ ((map_ne_zero A).mpr hb)
+      (geom_hd a b hd) (e (DescentPrincipal.inhom _ z g)))=0 at zero
+    rw [map_eq_zero_iff _ (castPoints _).injective,hom_apply,descentIsogeny_kernel] at zero
+    rcases zero with hz|ht
+    · exact Or.inl (e.injective (hz.trans (map_zero e).symm))
+    · exact Or.inr (e.injective (ht.trans (cast_some (source_bc a b) 0 0 hT).symm))
+  let T : (E.baseChange (AlgebraicClosure K)).Point := .some 0 0 hT
+  let f : (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) → (E.baseChange (AlgebraicClosure K)).Point :=
+    fun σ => DescentPrincipal.inhom _ z σ
+  have two : T+T=0 := Point.add_of_Y_eq rfl (by simp [E,descentModel,WeierstrassCurve.baseChange,
+    WeierstrassCurve.map,WeierstrassCurve.Affine.negY])
+  have mul (g h : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) : f (g*h)=f g+f h := by
+    have eq := DescentPrincipal.inhom_mul z (g : Field.absoluteGaloisGroup K) h
+    change f (g*h) = f g + Point.map (W' := E) g.toAlgHom (f h) at eq
+    rw [eq]
+    congr 1
+    rcases values h with h0|h0
+    · change f h=0 at h0; rw [h0,map_zero]
+    · change f h=T at h0; rw [h0]; simp [T,Point.map_some]
+  have closed : IsClosed {g | f g=0} := by
+    have : DiscreteTopology E.galoisRepresentation := ⟨rfl⟩
+    exact isClosed_singleton.preimage (DescentPrincipal.continuous_inhom z)
+  have : IsGalois K (AlgebraicClosure K) := IsGalois.mk
+  obtain ⟨r,t,hr,ht,h⟩ := QuadraticCharacter.realize T two f mul values closed
+  exact ⟨z,rep,hT,r,t,hr,ht,h⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -162,3 +205,4 @@ end DyadicDescent
 #print axioms DyadicDescent.descent_dual_after_forward
 #print axioms DyadicDescent.descent_forward_after_dual
 #print axioms DyadicDescent.descent_kernel_representative
+#print axioms DyadicDescent.descent_kernel_quadratic
