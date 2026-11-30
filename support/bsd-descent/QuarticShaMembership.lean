@@ -1,3 +1,4 @@
+import GeneralQuarticClass
 import GeneralRestrictionQuartic
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 
@@ -55,5 +56,33 @@ theorem quadratic_mem_sha_iff {K : Type} [Field K] [NumberField K]
       exact restriction_zero_of_local_quartic (K := K) (V := v.adicCompletion K) (v.denseRange_algebraMap K)
         a b r hb hd hr t nt tr z hT hz u v' w n H
 
+/-- Nonzero forward-kernel classes exist exactly when a descent quartic fails the Hasse principle. -/
+theorem nonzero_descent_kernel_iff {K : Type} [Field K] [NumberField K]
+    (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    (∃ S : (descentModel a b).tateShafarevich, S ≠ 0 ∧ descentShaHom a b hb hd S = 0) ↔
+      ∃ r : K, r ≠ 0 ∧ (∀ v : InfinitePlace K, LocallySolubleQuartic v.Completion a b r) ∧
+        (∀ v : HeightOneSpectrum (𝓞 K), LocallySolubleQuartic (v.adicCompletion K) a b r) ∧
+        ¬ LocallySolubleQuartic K a b r := by
+  have nt {r : K} {t : AlgebraicClosure K} (hr : r ≠ 0) (tr : t^2=algebraMap K _ r) : t ≠ 0 := by
+    rintro rfl
+    exact hr (by simpa using tr.symm)
+  constructor
+  · rintro ⟨S,ns,kill⟩
+    obtain ⟨z,rep,hT,r,t,hr,tr,hz⟩ := descent_kernel_quadratic a b hb hd S kill
+    obtain ⟨inf,fin⟩ := (quadratic_mem_sha_iff a b r hb hd hr t (nt hr tr) tr z hT hz).mp
+      (rep.symm ▸ S.property)
+    refine ⟨r,hr,inf,fin,fun sol => ns (Subtype.ext ?_)⟩
+    rw [←rep]
+    exact (quadratic_class_zero_iff_quartic a b r hb hd t (nt hr tr) tr z hT hz).mpr sol
+  · rintro ⟨r,hr,inf,fin,obstruction⟩
+    obtain ⟨t,tr⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) r)
+      (n := 2) (by decide)
+    obtain ⟨hT,z,hz,kill⟩ := quadratic_kernel_cocycle a b hb hd r t (nt hr tr) tr
+    have mem := (quadratic_mem_sha_iff a b r hb hd hr t (nt hr tr) tr z hT hz).mpr ⟨inf,fin⟩
+    refine ⟨⟨_,mem⟩,fun zero => obstruction ?_,Subtype.ext kill⟩
+    exact (quadratic_class_zero_iff_quartic a b r hb hd t (nt hr tr) tr z hT hz).mp
+      (congrArg Subtype.val zero)
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_mem_sha_iff
+#print axioms DyadicDescent.nonzero_descent_kernel_iff
