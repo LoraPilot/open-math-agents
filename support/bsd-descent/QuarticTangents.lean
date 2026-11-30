@@ -1,4 +1,6 @@
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 
 /-! Tangent evaluations on the conic obtained by completing the descent quartic's square. -/
 
@@ -31,6 +33,34 @@ theorem conic_tangent_product (b r x y z X Y Z u v w : K)
     ring
   simpa [F,hA,hB,hP] using gram.symm
 
+/-- On the nonvanishing tangent chart, lifting the quartic point amounts to solving
+two homogeneous quadrics after substituting X = r*u²-a*v² and Y = v². -/
+theorem tangent_lift_quadrics {F : Type*} [Field F] (b r x y z X Y c s : F)
+    (base : x^2=4*b*y^2+r*z^2) (nr : r ≠ 0) (nz : z ≠ 0) (ns : s ≠ 0) :
+    (∃ W, X^2=4*b*Y^2+r*W^2 ∧ conicPolar b r x y z X Y W=c*s^2) ↔
+    ∃ h, s*h=y*X-x*Y ∧ 4*b*h^2=2*c*(x*X-4*b*y*Y)-c^2*s^2 := by
+  let L := x*X-4*b*y*Y-c*s^2
+  have id : r*z^2*(X^2-4*b*Y^2)-L^2 =
+      s^2*(2*c*(x*X-4*b*y*Y)-c^2*s^2)-4*b*(y*X-x*Y)^2 := by
+    unfold L
+    linear_combination -(X^2-4*b*Y^2)*base
+  constructor
+  · rintro ⟨W,point,tangent⟩
+    have eq : L = r*z*W := by unfold L; unfold conicPolar at tangent; linear_combination tangent
+    refine ⟨(y*X-x*Y)/s,by field_simp,?_⟩
+    rw [eq] at id
+    field_simp
+    linear_combination id-r*z^2*point
+  · rintro ⟨h,chart,quad⟩
+    refine ⟨L/(r*z),?_,?_⟩
+    · rw [←chart,←quad] at id
+      field_simp
+      linear_combination id
+    · unfold conicPolar L
+      field_simp
+      ring
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
+#print axioms DyadicDescent.tangent_lift_quadrics
