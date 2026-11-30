@@ -21,11 +21,11 @@ def NoGrowthAt (E : Affine ℚ) (n : ℕ) : Prop :=
 
 private theorem closure_galois (K : Type) [Field K] [CharZero K] : IsGalois K (AlgebraicClosure K) := IsGalois.mk
 
-private theorem two_detect (E : Affine ℚ) [E.IsElliptic] :
-    ∃ W : Finset G, ∀ c : selmerCocycles E, 2 • c = 0 →
+theorem dyadic_detect (E : Affine ℚ) [E.IsElliptic] (n : ℕ) :
+    ∃ W : Finset G, ∀ c : selmerCocycles E, (2^n : ℕ) • c = 0 →
       (∀ g ∈ W, c.val g=0) → ∀ g, c.val g=0 := by
   classical
-  obtain ⟨N,hN,_,split⟩ := common_dyadic_splitting_field E 1
+  obtain ⟨N,hN,_,split⟩ := common_dyadic_splitting_field E n
   let : FiniteDimensional ℚ N := hN
   let : IsGalois ℚ (AlgebraicClosure ℚ) := closure_galois ℚ
   let : Finite (G ⧸ N.fixingSubgroup) := Nat.finite_of_card_ne_zero (by
@@ -38,7 +38,7 @@ private theorem two_detect (E : Affine ℚ) [E.IsElliptic] :
   have hout := hW q.out (Finset.mem_image.mpr ⟨q,Finset.mem_univ _,rfl⟩)
   obtain ⟨k,hk⟩ := QuotientGroup.mk_out_eq_mul N.fixingSubgroup g
   have mul := DescentPrincipal.inhom_mul z g k.val
-  rw [rep,split c (by simpa using hc) k.val k.property,map_zero,add_zero] at mul
+  rw [rep,split c hc k.val k.property,map_zero,add_zero] at mul
   exact ((congrArg c.val hk).trans mul).symm.trans hout
 
 theorem two_test_of_no_growth (E : Affine ℚ) (W : Finset G) (n : ℕ) (noGrowth : NoGrowthAt E n) :
@@ -66,7 +66,8 @@ theorem two_test_of_no_growth (E : Affine ℚ) (W : Finset G) (n : ℕ) (noGrowt
 
 theorem exact_two_test (E : Affine ℚ) [E.IsElliptic] :
     ∃ W : Finset G, ∀ n, TwoTest E W n ↔ NoGrowthAt E n := by
-  obtain ⟨W,detect⟩ := two_detect E
+  obtain ⟨W,detect⟩ := dyadic_detect E 1
+  simp only [pow_one] at detect
   refine ⟨W,fun n => ⟨?_,?_⟩⟩
   · intro test s hs
     obtain ⟨z,rep,hz⟩ := dyadic_representative E s (n+1) hs

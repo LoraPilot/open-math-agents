@@ -159,8 +159,49 @@ theorem stabilization_depth_of_finite_signatures (E : Affine ℚ) [E.IsElliptic]
       (Set.finite_coe_iff.mp (OMA.solution E)) n)
   exact ⟨Nat.card_pos.ne',rfl⟩
 
+/-- The same finite list tests equality of all Sha images at the given depth,
+allowing principal corrections from division points of rational points. -/
+theorem finite_principal_equivalence (E : Affine ℚ) [E.IsElliptic] (n : ℕ) :
+    ∃ W : Finset (Field.absoluteGaloisGroup ℚ), ∀ a b : selmerCocycles E,
+      (2^n : ℕ) • a = 0 → (2^n : ℕ) • b = 0 →
+      (cocycleProjection E a = cocycleProjection E b ↔
+        ∃ Q : E.galoisRepresentation,
+          (∀ g, E.galoisRepresentation.ρ g ((2^n : ℕ) • Q) = (2^n : ℕ) • Q) ∧
+          ∀ g ∈ W, a.val g - b.val g = E.galoisRepresentation.ρ g Q - Q) := by
+  obtain ⟨W,detect⟩ := dyadic_detect E n
+  refine ⟨W,fun a b ha hb => ?_⟩
+  obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp (a-b).property
+  have kill : (2^n : ℕ) • (a-b) = 0 := by rw [nsmul_sub,ha,hb,sub_self]
+  have spec := projection_spec E (a-b) z rep
+  rw [map_sub] at spec
+  constructor
+  · intro h
+    rw [h,sub_self] at spec
+    obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero z spec.symm
+    rw [rep] at hQ
+    refine ⟨Q,fun g => sub_eq_zero.mp ?_,fun g _ => hQ g⟩
+    rw [map_nsmul,← nsmul_sub,← hQ]
+    exact congrArg (fun c : selmerCocycles E => c.val g) kill
+  · rintro ⟨Q,fix,matchW⟩
+    obtain ⟨w,hw,eval⟩ := IsogenyFiber.subtract_principal E z Q
+    let v : selmerCocycles E := ⟨_,(mem_selmerCocycles E _).mpr ⟨w,hw.symm ▸ hz,rfl⟩⟩
+    have val (g) : v.val g = (a-b).val g - (E.galoisRepresentation.ρ g Q-Q) := by
+      change DescentPrincipal.inhom _ w g = _
+      rw [eval,rep]
+    have zero := detect v (by
+      apply Subtype.ext; funext g
+      change (2^n : ℕ) • v.val g = 0
+      rw [val,nsmul_sub,nsmul_sub,← map_nsmul,fix,sub_self,sub_zero]
+      exact congrArg (fun c : selmerCocycles E => c.val g) kill)
+      (fun g hg => by rw [val]; exact sub_eq_zero.mpr (matchW g hg))
+    apply sub_eq_zero.mp
+    apply Subtype.ext
+    exact spec.trans (hw.symm.trans (DescentPrincipal.π_eq_zero_of_inhom w 0
+      (fun g => by rw [map_zero,sub_zero]; exact zero g)))
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
 #print axioms DyadicDescent.stabilization_iff_selmer_coset_cover
 #print axioms DyadicDescent.stabilization_depth_of_finite_signatures
+#print axioms DyadicDescent.finite_principal_equivalence
