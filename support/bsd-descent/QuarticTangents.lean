@@ -95,7 +95,7 @@ theorem conic_basepoint_nonzero_z {F : Type*} [Field F] [CharZero F] (b r : F)
     have nx : x ≠ 0 := by
       rintro rfl
       have ny : y ≠ 0 := by simpa using n
-      simpa [nb, ny] using eq
+      simp [nb, ny] at eq
     refine ⟨x*(1+r),y*(1-r),2*x,mul_ne_zero (by norm_num) nx,?_⟩
     linear_combination (1-r)^2*eq
   · exact ⟨x,y,z,h,base⟩
@@ -116,6 +116,33 @@ theorem tangent_projection_defined {F : Type*} [Field F] [CharZero F]
   · simp [hh, nc] at quad
     simp [hh, quad] at point
 
+/-- Project the homogeneous tangent quadrics to the descent quartic even at s = 0. -/
+theorem tangent_quadrics_quartic_image {F : Type*} [Field F]
+    (a b r x y z c u v s h : F) (base : x^2=4*b*y^2+r*z^2)
+    (nr : r ≠ 0) (nz : z ≠ 0)
+    (cross : s*h=y*(r*u^2-a*v^2)-x*v^2)
+    (quad : 4*b*h^2=2*c*(x*(r*u^2-a*v^2)-4*b*y*v^2)-c^2*s^2) :
+    ∃ w, r*w^2=r^2*u^4-2*a*r*u^2*v^2+(a^2-4*b)*v^4 ∧
+      conicPolar b r x y z (r*u^2-a*v^2) (v^2) w=c*s^2 := by
+  let X := r*u^2-a*v^2
+  let Y := v^2
+  let L := x*X-4*b*y*Y-c*s^2
+  have id : r*z^2*(X^2-4*b*Y^2)-L^2 =
+      s^2*(2*c*(x*X-4*b*y*Y)-c^2*s^2)-4*b*(y*X-x*Y)^2 := by
+    unfold L
+    linear_combination -(X^2-4*b*Y^2)*base
+  change s*h=y*X-x*Y at cross
+  change 4*b*h^2=2*c*(x*X-4*b*y*Y)-c^2*s^2 at quad
+  rw [←cross,←quad] at id
+  refine ⟨L/(r*z),?_,?_⟩
+  · rw [show r^2*u^4-2*a*r*u^2*v^2+(a^2-4*b)*v^4=X^2-4*b*Y^2 by unfold X Y; ring]
+    field_simp
+    linear_combination -id
+  · change x*X-4*b*y*Y-r*z*(L/(r*z))=c*s^2
+    unfold L
+    field_simp
+    ring
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -123,3 +150,4 @@ end DyadicDescent
 #print axioms DyadicDescent.tangent_lift_zero_fiber
 #print axioms DyadicDescent.conic_basepoint_nonzero_z
 #print axioms DyadicDescent.tangent_projection_defined
+#print axioms DyadicDescent.tangent_quadrics_quartic_image
