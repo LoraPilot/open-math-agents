@@ -9,9 +9,9 @@ def Point (K : Type*) [Field K] (b d : ℤ) : Prop :=
 def Candidates (p : ℕ) (d : ℤ) : Prop :=
   d ∈ ([1,-1,2,-2,p,-(p : ℤ),2*p,-(2*(p : ℤ))] : List ℤ)
 
-theorem original_odd (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1) (d : ℤ)
+theorem original_candidates (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1) (d : ℤ)
     (hd : Candidates p d) (localPoint : Point ℚ_[2] (-(p : ℤ)^2) d) :
-    Point ℚ (-(p : ℤ)^2) d := by
+    d = 1 ∨ d = -1 ∨ d = p ∨ d = -(p : ℤ) := by
   obtain ⟨u,v,w,huv,h⟩ := localPoint
   have oddp : IsUnit (p : ℤ_[2]) := by
     apply PadicInt.isUnit_iff.mpr
@@ -19,17 +19,26 @@ theorem original_odd (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1) (d : ℤ)
     omega
   have excl (c : ℤ_[2]) (hc : IsUnit c) : ¬ CongruentOne.cover (-((p : ℚ_[2])^2))
       (2*(c : ℚ_[2])) u v w := CongruentOne.twist_even_candidates_fail c p hc oddp u v w huv
-  obtain ⟨a,b,c,e,_⟩ := CongruentOne.twist_rational_witnesses (p : ℚ)
   simp only [Candidates,List.mem_cons,List.not_mem_nil,or_false] at hd
   rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact ⟨1,0,1,Or.inl one_ne_zero,by simpa using a⟩
-  · exact ⟨0,1,p,Or.inr one_ne_zero,by simpa using b⟩
+  · tauto
+  · tauto
   · exact False.elim (excl 1 isUnit_one (by simpa using h))
   · exact False.elim (excl (-1) isUnit_one.neg (by simpa using h))
-  · exact ⟨1,1,0,Or.inl one_ne_zero,by simpa using c⟩
-  · exact ⟨1,1,0,Or.inl one_ne_zero,by simpa using e⟩
+  · tauto
+  · tauto
   · exact False.elim (excl p oddp (by simpa using h))
   · exact False.elim (excl (-p) oddp.neg (by simpa using h))
+
+theorem original_odd (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1) (d : ℤ)
+    (hd : Candidates p d) (localPoint : Point ℚ_[2] (-(p : ℤ)^2) d) :
+    Point ℚ (-(p : ℤ)^2) d := by
+  obtain ⟨a,b,c,e,_⟩ := CongruentOne.twist_rational_witnesses (p : ℚ)
+  rcases original_candidates p hp d hd localPoint with rfl|rfl|rfl|rfl
+  · exact ⟨1,0,1,Or.inl one_ne_zero,by simpa using a⟩
+  · exact ⟨0,1,p,Or.inr one_ne_zero,by simpa using b⟩
+  · exact ⟨1,1,0,Or.inl one_ne_zero,by simpa using c⟩
+  · exact ⟨1,1,0,Or.inl one_ne_zero,by simpa using e⟩
 
 theorem original (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
     (hd : Candidates p d) (localPoint : Point ℚ_[2] (-(p : ℤ)^2) d) :

@@ -76,26 +76,76 @@ theorem scale_sixteen (K : Type*) [Field K] [CharZero K] (b : ℤ) (r : ℚ) :
     push_cast
     linear_combination h
 
+private theorem abscissa_rep (b : ℤ) (x y : ℚ) (hx : x ≠ 0)
+    (curve : y^2 = x^3 + b*x) :
+    ∃ (d : ℤ) (t : ℚ), d ≠ 0 ∧ Squarefree d.natAbs ∧ x = d*t^2 ∧
+      Point ℚ b d ∧ LocallySoluble b d := by
+  obtain ⟨d,t,hd,ht,hs,hxdt⟩ := squareclass_rep x hx
+  have point : RationalPoint ℚ (b) x := by
+    refine ⟨1,1,y/x,Or.inl one_ne_zero,?_⟩
+    simp only [CongruentOne.cover,Rat.cast_id,one_pow,mul_one]
+    field_simp [hx]
+    linear_combination curve
+  rw [hxdt] at point
+  have global := (change_squareclass ℚ _ _ _ ht).mp point
+  have castPoint (K : Type) [Field K] [CharZero K] : Point K (b) d := by
+    obtain ⟨u,v,w,uv,h⟩ := global
+    refine ⟨u,v,w,uv.imp (fun ne => by exact_mod_cast ne) (fun ne => by exact_mod_cast ne),?_⟩
+    unfold CongruentOne.cover at *
+    exact_mod_cast h
+  have localPts : LocallySoluble b d := ⟨castPoint ℝ,fun q _ => castPoint ℚ_[q]⟩
+  exact ⟨d,t,hd,hs,hxdt,global,localPts⟩
+
+theorem source_abscissa_classes (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1)
+    (x y : ℚ) (hx : x ≠ 0) (eq : y^2 = x^3 - (p : ℚ)^2*x) :
+    ∃ t : ℚ, x = t^2 ∨ x = -t^2 ∨ x = p*t^2 ∨ x = -(p : ℚ)*t^2 := by
+  obtain ⟨d,t,hd,hs,hxdt,_,localPts⟩ := abscissa_rep (-(p : ℤ)^2) x y hx (by
+    push_cast; linear_combination eq)
+  refine ⟨t,?_⟩
+  rcases original_candidates p hp d ((supported_candidates p d hd hs).1 localPts)
+      (localPts.2 2) with rfl|rfl|rfl|rfl <;> simp_all
+
+private theorem root_translate_square (r x y t : ℚ) (ht : t ≠ 0) (hr : x-r ≠ 0)
+    (hx : x = r*t^2) (hy : y^2 = x*(x^2-r^2)) :
+    IsSquare (r + 2*r^2/(x-r)) := by
+  refine ⟨y/(t*(x-r)),?_⟩
+  rw [← sq, div_pow]
+  apply (eq_div_iff (pow_ne_zero 2 (mul_ne_zero ht hr))).2
+  rw [hy, congrArg (fun a : ℚ => a*(x^2-r^2)) hx]
+  field_simp [hr]
+  ring
+
+/-- One of the four abscissas obtained by translation by rational two-torsion is square. -/
+theorem source_translate_square (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1)
+    (x y : ℚ) (hy : y ≠ 0) (eq : y^2 = x^3 - (p : ℚ)^2*x) :
+    IsSquare x ∨ IsSquare (-(p : ℚ)^2/x) ∨
+      IsSquare ((p : ℚ)+2*(p : ℚ)^2/(x-p)) ∨ IsSquare (-(p : ℚ)+2*(p : ℚ)^2/(x+p)) := by
+  have nonroot (r : ℚ) (h : r^3-(p : ℚ)^2*r = 0) : x ≠ r := by
+    rintro rfl
+    exact hy (pow_eq_zero_iff (by decide : 2 ≠ 0) |>.mp (eq.trans h))
+  have hx := nonroot 0 (by ring)
+  obtain ⟨t, h|h|h|h⟩ := source_abscissa_classes p hp x y hx eq
+  · exact Or.inl ⟨t,by simpa [pow_two] using h⟩
+  · right; left
+    have ht : t ≠ 0 := fun e => hx (by simpa [e] using h)
+    refine ⟨(p : ℚ)/t,?_⟩
+    rw [h]
+    field_simp [ht]
+  · right; right; left
+    exact root_translate_square (p : ℚ) x y t (fun e => hx (by simpa [e] using h))
+      (sub_ne_zero.mpr (nonroot p (by ring))) h (by linear_combination eq)
+  · right; right; right
+    simpa only [sub_neg_eq_add, neg_sq] using root_translate_square (-(p : ℚ)) x y t
+      (fun e => hx (by simpa [e] using h)) (sub_ne_zero.mpr (nonroot _ (by ring))) h
+      (by linear_combination eq)
+
 /-- A nonsquare abscissa on the dual curve realizes the remaining quartic class. -/
 theorem dual_two_of_nonsquare_abscissa (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
     (x y : ℚ) (curve : y^2 = x^3 + 4*(p : ℚ)^2*x) (ns : ¬ IsSquare x) :
     Point ℚ (4*(p : ℤ)^2) 2 := by
   have hx : x ≠ 0 := fun h => ns (h ▸ IsSquare.zero)
-  obtain ⟨d,t,hd,ht,hs,hxdt⟩ := squareclass_rep x hx
-  have point : RationalPoint ℚ (4*(p : ℤ)^2) x := by
-    refine ⟨1,1,y/x,Or.inl one_ne_zero,?_⟩
-    simp only [CongruentOne.cover,Rat.cast_id,Int.cast_mul,Int.cast_pow,Int.cast_natCast,
-      Int.cast_ofNat,one_pow,mul_one]
-    field_simp [hx]
-    linear_combination curve
-  rw [hxdt] at point
-  have global := (change_squareclass ℚ _ _ _ ht).mp point
-  have castPoint (K : Type) [Field K] [CharZero K] : Point K (4*(p : ℤ)^2) d := by
-    obtain ⟨u,v,w,uv,h⟩ := global
-    refine ⟨u,v,w,uv.imp (fun ne => by exact_mod_cast ne) (fun ne => by exact_mod_cast ne),?_⟩
-    unfold CongruentOne.cover at *
-    exact_mod_cast h
-  have localPts : LocallySoluble (4*(p : ℤ)^2) d := ⟨castPoint ℝ,fun q _ => castPoint ℚ_[q]⟩
+  obtain ⟨d,t,hd,hs,hxdt,global,localPts⟩ := abscissa_rep (4*(p : ℤ)^2) x y hx (by
+    push_cast; exact curve)
   rcases dual_candidates p hp d ((supported_candidates p d hd hs).2 localPts)
       localPts.1 (localPts.2 p) with rfl | rfl
   · exact False.elim (ns ⟨t,by simpa [pow_two] using hxdt⟩)
@@ -104,3 +154,5 @@ theorem dual_two_of_nonsquare_abscissa (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
 end TwistCertificate
 #print axioms TwistCertificate.rational_descent
 #print axioms TwistCertificate.dual_two_of_nonsquare_abscissa
+#print axioms TwistCertificate.source_abscissa_classes
+#print axioms TwistCertificate.source_translate_square
