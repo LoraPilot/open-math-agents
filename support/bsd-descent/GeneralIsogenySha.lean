@@ -1,3 +1,4 @@
+import InhomogeneousLift
 import GeneralIsogenyAdditive
 import NativeIsogeny
 import DualSha
@@ -198,6 +199,49 @@ theorem descent_kernel_quadratic [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b �
   obtain ⟨r,t,hr,ht,h⟩ := QuadraticCharacter.realize T two f mul values closed
   exact ⟨z,rep,hT,r,t,hr,ht,h⟩
 
+open ContinuousCohomology in
+theorem quadratic_kernel_cocycle (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (r : K) (t : AlgebraicClosure K) (nt : t ≠ 0) (tr : t^2=A r) :
+    ∃ hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0,
+      ∃ z : cocycles (descentModel a b).galoisRepresentation 1,
+        (∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
+          if g.toAlgHom t=t then 0 else Point.some 0 0 hT) ∧
+        (ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+          (descentRepresentationHom a b hb hd) 1).hom (π _ 1 z) = 0 := by
+  let E := descentModel a b
+  let X := E.galoisRepresentation
+  have hT : (E.baseChange (AlgebraicClosure K)).Nonsingular 0 0 := by
+    rw [show E.baseChange (AlgebraicClosure K) = _ from source_bc a b]
+    exact model_smooth _ _ ((map_ne_zero A).mpr hb) (geom_hd a b hd) (by ring)
+  let T : X := Point.some 0 0 hT
+  have two : T+T=0 := Point.add_of_Y_eq rfl (by simp [E,descentModel,WeierstrassCurve.baseChange,
+    WeierstrassCurve.map,WeierstrassCurve.Affine.negY])
+  let f := fun g : Field.absoluteGaloisGroup K => if g.toAlgHom t=t then (0 : X) else T
+  have : DiscreteTopology X := ⟨rfl⟩
+  obtain ⟨cont,mul⟩ := QuadraticCharacter.of_root r t tr nt T two
+  have fix (g h : Field.absoluteGaloisGroup K) : X.ρ g (f h)=f h := by
+    change Point.map (W' := E) g.toAlgHom (f h)=f h
+    dsimp only [f]; split
+    · exact map_zero _
+    · change Point.map (W' := E) g.toAlgHom (.some 0 0 hT)=_
+      rw [Point.map_some]; congr 1 <;> exact map_zero _
+  let topG : IsTopologicalGroup (Field.absoluteGaloisGroup K) := inferInstanceAs (IsTopologicalGroup (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K))
+  obtain ⟨z,val⟩ := @DescentPrincipal.exists_inhom (Field.absoluteGaloisGroup K) _ _ topG X (by infer_instance) f cont (fun g h => by
+    rw [fix]; exact mul g h)
+  refine ⟨hT,z,val,?_⟩
+  let φ := descentRepresentationHom a b hb hd
+  let i := ContinuousMonoidHom.id (Field.absoluteGaloisGroup K)
+  let w := cocyclesMap i φ 1 z
+  have proj := ConcreteCategory.congr_hom (π_map i φ 1) z
+  apply proj.trans
+  apply DescentPrincipal.π_eq_zero_of_inhom w 0
+  intro g
+  rw [inhom_map,val,map_zero,sub_zero]
+  change descentGeometricHom a b hb hd (f g)=0
+  dsimp only [f]; split
+  · exact map_zero _
+  · simp [T,descentGeometricHom,cast_some,hom_apply,descentIsogeny]
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -206,3 +250,4 @@ end DyadicDescent
 #print axioms DyadicDescent.descent_forward_after_dual
 #print axioms DyadicDescent.descent_kernel_representative
 #print axioms DyadicDescent.descent_kernel_quadratic
+#print axioms DyadicDescent.quadratic_kernel_cocycle
