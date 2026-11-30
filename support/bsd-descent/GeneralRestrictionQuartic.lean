@@ -1,3 +1,4 @@
+import QuarticApproximation
 import GeneralQuarticCoboundary
 import GeneralLocalQuartic
 import RestrictionDescent
@@ -144,9 +145,50 @@ theorem fixed_quartic_branch_point {K V : Type} [Field K] [Field V] [Algebra K V
   obtain ⟨x,hx,fix⟩ := fixed_root_of_local_polynomial p hp (u/v) root
   exact ⟨x,by simpa [p,map_ofNat] using hx,fix⟩
 
+theorem restriction_zero_of_local_quartic {K V : Type} [Field K] [CharZero K]
+    [NontriviallyNormedField V] [CompleteSpace V] [CharZero V] [Algebra K V]
+    (dense : DenseRange (algebraMap K V)) (a b r : K) (hb : b ≠ 0)
+    (hd : a^2-4*b ≠ 0) (hr : r ≠ 0) (t : AlgebraicClosure K) (nt : t ≠ 0)
+    (tr : t^2=algebraMap K _ r)
+    (z : cocycles (descentModel a b).galoisRepresentation 1)
+    (hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0)
+    (hz : ∀ σ : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z σ =
+      if σ.toAlgHom t=t then 0 else Point.some 0 0 hT)
+    (u v w : V) (n : u ≠ 0 ∨ v ≠ 0)
+    (H : algebraMap K V r*w^2=(algebraMap K V r)^2*u^4-2*algebraMap K V a*
+      algebraMap K V r*u^2*v^2+((algebraMap K V a)^2-4*algebraMap K V b)*v^4) :
+    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K V))
+      (𝟙 _) 1).hom (π _ 1 z) = 0 := by
+  by_cases hw : w = 0
+  · obtain ⟨x,hx,fix⟩ := fixed_quartic_branch_point a b r hr hd u v n (by simpa [hw] using H.symm)
+    apply restriction_zero_of_fixed_quartic a b r hb hd t x 1 0 nt tr
+      (Or.inr one_ne_zero) _ _ z hT hz
+    · simpa [tr] using hx.symm
+    · intro g; exact ⟨fix g,map_one _,map_zero _⟩
+  obtain ⟨U,V',s,ns,eq⟩ := approximate_quartic_square dense a b r hr u v w hw H
+  let d := (r^2*U^4-2*a*r*U^2*V'^2+(a^2-4*b)*V'^4)/r
+  have hd' : s^2 = algebraMap K V d := by
+    simp only [d,map_div₀,map_add,map_sub,map_mul,map_pow,map_ofNat]
+    exact (eq_div_iff ((map_ne_zero _).mpr hr)).mpr (by simpa [mul_comm] using eq)
+  obtain ⟨x,hx,fix⟩ := fixed_root_of_local_square d s hd'
+  let j := algebraMap K (AlgebraicClosure K)
+  apply restriction_zero_of_fixed_quartic a b r hb hd t (j U) (j V') x nt tr _ _ _ z hT hz
+  · by_contra! h
+    obtain ⟨hU,hV⟩ := h
+    have h1 : U = 0 := (map_eq_zero j).mp hU
+    have h2 : V' = 0 := (map_eq_zero j).mp hV
+    simp [h1,h2,ns,(map_ne_zero (algebraMap K V)).mpr hr] at eq
+  · rw [tr,hx]
+    have h : r*d = r^2*U^4-2*a*r*U^2*V'^2+(a^2-4*b)*V'^4 := by unfold d; field_simp
+    simpa [j,map_ofNat] using congrArg j h
+  · intro g
+    exact ⟨(Field.absoluteGaloisGroup.map (algebraMap K V) g).commutes _,
+      (Field.absoluteGaloisGroup.map (algebraMap K V) g).commutes _,fix g⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_of_restriction
 #print axioms DyadicDescent.restriction_zero_of_fixed_quartic
 #print axioms DyadicDescent.fixed_root_of_local_square
 #print axioms DyadicDescent.fixed_root_of_local_polynomial
 #print axioms DyadicDescent.fixed_quartic_branch_point
+#print axioms DyadicDescent.restriction_zero_of_local_quartic
