@@ -53,14 +53,14 @@ noncomputable def dualMorphism (a : ℚ) (ha : a ≠ 0) :
     Point.map (W' := curve a) g.toAlgHom (normalizedDual a ha _)
   rw [← geometric_equivariant,normalizedDual_comp,normalizedDual_comp,map_add]
 
-/-- The dual after the original isogeny acts as doubling on the registered Sha group. -/
-theorem dual_comp_on_sha (a : ℚ) (ha : a ≠ 0) (S : (curve a).tateShafarevich) :
-    shaMorphism (dualMorphism a ha) (shaMorphism (isogenyMorphism a ha) S) = 2 • S := by
-  let X := (curve a).galoisRepresentation
-  let Y := (curve (-4*a)).galoisRepresentation
+private theorem doubling_on_sha {U V : WeierstrassCurve.Affine ℚ}
+    (f : U.galoisRepresentation ⟶ V.galoisRepresentation)
+    (g : V.galoisRepresentation ⟶ U.galoisRepresentation)
+    (double : ∀ P, g.hom (f.hom P) = P + P) (S : U.tateShafarevich) :
+    shaMorphism g (shaMorphism f S) = 2 • S := by
+  let X := U.galoisRepresentation
+  let Y := V.galoisRepresentation
   let i := ContinuousMonoidHom.id G
-  let f := isogenyMorphism a ha
-  let g := dualMorphism a ha
   obtain ⟨z,hz⟩ := DescentPrincipal.π_one_surjective X S.val
   let w := cocyclesMap i f 1 z
   have hc : cocyclesMap i g 1 w = z + z := by
@@ -73,9 +73,9 @@ theorem dual_comp_on_sha (a : ℚ) (ha : a ≠ 0) (S : (curve a).tateShafarevich
     rw [hg]
     apply Subtype.ext
     ext u v
-    change normalizedDual a ha (((homogeneousCochains Y).iCycles 1 w).1 u v) = _
+    change g.hom (((homogeneousCochains Y).iCycles 1 w).1 u v) = _
     rw [hf]
-    exact normalizedDual_comp a ha _
+    exact double _
   apply Subtype.ext
   change (ContinuousCohomology.map i g 1).hom ((ContinuousCohomology.map i f 1).hom S.val) = 2 • S.val
   rw [← hz,two_nsmul]
@@ -86,5 +86,19 @@ theorem dual_comp_on_sha (a : ℚ) (ha : a ≠ 0) (S : (curve a).tateShafarevich
   rw [hf,hg]
   exact (congrArg (π X 1).hom hc).trans (map_add (π X 1).hom z z)
 
+/-- The dual after the original isogeny acts as doubling on the registered Sha group. -/
+theorem dual_comp_on_sha (a : ℚ) (ha : a ≠ 0) (S : (curve a).tateShafarevich) :
+    shaMorphism (dualMorphism a ha) (shaMorphism (isogenyMorphism a ha) S) = 2 • S :=
+  doubling_on_sha (isogenyMorphism a ha) (dualMorphism a ha) (fun P => normalizedDual_comp a ha P) S
+
+theorem isogeny_comp_dual_on_sha (a : ℚ) (ha : a ≠ 0) (S : (curve (-4*a)).tateShafarevich) :
+    shaMorphism (isogenyMorphism a ha) (shaMorphism (dualMorphism a ha) S) = 2 • S := by
+  apply doubling_on_sha
+  intro Q
+  obtain ⟨P,rfl⟩ := geometric_surjective a ha Q
+  change geometricHom a ha (normalizedDual a ha (geometricHom a ha P)) = _
+  rw [normalizedDual_comp,map_add] <;> rfl
+
 end IsogenyFiber
 #print axioms IsogenyFiber.dual_comp_on_sha
+#print axioms IsogenyFiber.isogeny_comp_dual_on_sha
