@@ -81,6 +81,20 @@ theorem of_root {K L A : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
     rcases sign g with hg|hg <;> rcases sign h with hh|hh <;>
       simp [f,AlgEquiv.mul_apply,hg,hh,neg_ne_self.mpr nt,two]
 
+/-- Multiplying square roots adds their kernel-valued characters pointwise. -/
+theorem of_root_mul {K L A : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
+    [AddCommGroup A] (r s : K) (t u : L) (ht : t^2=algebraMap K L r)
+    (hu : u^2=algebraMap K L s) (nt : t ≠ 0) (nu : u ≠ 0)
+    (T : A) (two : T+T=0) (g : L ≃ₐ[K] L) :
+    (if g (t*u)=t*u then 0 else T) =
+      (if g t=t then 0 else T)+(if g u=u then 0 else T) := by
+  have sign (x : L) (d : K) (h : x^2=algebraMap K L d) : g x=x ∨ g x= -x := by
+    apply sq_eq_sq_iff_eq_or_eq_neg.mp
+    rw [←map_pow,h,g.commutes]
+  rcases sign t r ht with h|h <;> rcases sign u s hu with k|k <;>
+    simp [map_mul,h,k,neg_ne_self.mpr nt,neg_ne_self.mpr nu,neg_ne_self.mpr (mul_ne_zero nt nu),two]
+
 end QuadraticCharacter
 #print axioms QuadraticCharacter.realize
 #print axioms QuadraticCharacter.of_root
+#print axioms QuadraticCharacter.of_root_mul

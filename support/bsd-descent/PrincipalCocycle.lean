@@ -185,6 +185,19 @@ theorem π_eq_zero_of_inhom (z : cocycles X 1) (a : X) (h : ∀ σ, inhom X z σ
   rw [← hb]
   exact homologyπ_toCycles _ 0 b
 
+/-- Pointwise addition of inhomogeneous representatives gives addition of registered classes. -/
+theorem class_add_of_inhom (z u w : cocycles X 1)
+    (h : ∀ g, inhom X w g = inhom X z g + inhom X u g) :
+    π X 1 w = π X 1 z + π X 1 u := by
+  have zero : π X 1 (w-(z+u)) = 0 := by
+    apply π_eq_zero_of_inhom _ 0
+    intro g
+    rw [map_zero,sub_zero]
+    unfold inhom at h ⊢
+    rw [map_sub,map_add]
+    exact sub_eq_zero.mpr (h g)
+  rwa [map_sub,map_add,sub_eq_zero] at zero
+
 theorem π_one_surjective (X : TopRep k G) (x : continuousCohomology 1 X) :
     ∃ z : cocycles X 1, π X 1 z = x :=
   homologyπ_surjective (homogeneousCochains X) 0 x
