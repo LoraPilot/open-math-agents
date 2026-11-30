@@ -4,17 +4,18 @@ namespace IsogenyFiber
 
 open CategoryTheory TopRep ContinuousCohomology WeierstrassCurve.Affine
 
-private abbrev G := Field.absoluteGaloisGroup ℚ
+variable {K : Type} [Field K]
+private abbrev G (K : Type) [Field K] := Field.absoluteGaloisGroup K
 
 private theorem restriction_zero {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-    {X Y : TopRep.{0} ℤ G} (f : X ⟶ Y) (φ : H →ₜ* G) (x : continuousCohomology 1 X)
+    {X Y : TopRep.{0} ℤ (G K)} (f : X ⟶ Y) (φ : H →ₜ* G K) (x : continuousCohomology 1 X)
     (hx : (ContinuousCohomology.map φ (𝟙 _) 1).hom x = 0) :
     (ContinuousCohomology.map φ (𝟙 _) 1).hom
-      ((ContinuousCohomology.map (ContinuousMonoidHom.id G) f 1).hom x) = 0 := by
-  let g := (resFunctor (φ : H →* G)).map f
-  have h₁ := ContinuousCohomology.map_comp (ContinuousMonoidHom.id G) φ f (𝟙 _) 1
+      ((ContinuousCohomology.map (ContinuousMonoidHom.id (G K)) f 1).hom x) = 0 := by
+  let g := (resFunctor (φ : H →* G K)).map f
+  have h₁ := ContinuousCohomology.map_comp (ContinuousMonoidHom.id (G K)) φ f (𝟙 _) 1
   have h₂ := ContinuousCohomology.map_comp φ (ContinuousMonoidHom.id H) (X := X) (𝟙 _) g 1
-  have h : ContinuousCohomology.map (ContinuousMonoidHom.id G) f 1 ≫
+  have h : ContinuousCohomology.map (ContinuousMonoidHom.id (G K)) f 1 ≫
         ContinuousCohomology.map φ (𝟙 _) 1 =
       ContinuousCohomology.map φ (X := X) (𝟙 _) 1 ≫
         ContinuousCohomology.map (ContinuousMonoidHom.id H) g 1 := by
@@ -26,10 +27,10 @@ private theorem restriction_zero {H : Type} [Group H] [TopologicalSpace H] [IsTo
     rw [hx,map_zero])
 
 /-- The map on registered Sha induced by a morphism of geometric point representations. -/
-noncomputable def shaMorphism {E F : WeierstrassCurve.Affine ℚ}
+noncomputable def shaMorphism [NumberField K] {E F : WeierstrassCurve.Affine K}
     (f : E.galoisRepresentation ⟶ F.galoisRepresentation) :
     E.tateShafarevich →+ F.tateShafarevich :=
-  ((ContinuousCohomology.map (ContinuousMonoidHom.id G) f 1).hom.toAddMonoidHom.comp
+  ((ContinuousCohomology.map (ContinuousMonoidHom.id (G K)) f 1).hom.toAddMonoidHom.comp
     E.tateShafarevich.subtype).codRestrict F.tateShafarevich (fun S => by
       constructor
       all_goals
