@@ -30,6 +30,12 @@ noncomputable def descentGeometricHom (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
     ((descentIsogenyHom _ _ ((map_ne_zero A).mpr hb) (geom_hd a b hd)).comp
       (castPoints (source_bc a b)).toAddMonoidHom)
 
+theorem descentGeometric_surjective (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    Function.Surjective (descentGeometricHom a b hb hd) :=
+  (castPoints (target_bc a b).symm).surjective.comp
+    ((descentIsogeny_surjective _ _ ((map_ne_zero A).mpr hb) (geom_hd a b hd)).comp
+      (castPoints (source_bc a b)).surjective)
+
 private theorem hom_apply {F : Type} [Field F] [CharZero F] [IsAlgClosed F] (u v : F) (hv : v ≠ 0) (hd : u^2-4*v ≠ 0) (P) :
     descentIsogenyHom u v hv hd P = descentIsogeny u v hv hd P := rfl
 
@@ -65,3 +71,4 @@ noncomputable def descentShaHom [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠
 
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
+#print axioms DyadicDescent.descentGeometric_surjective

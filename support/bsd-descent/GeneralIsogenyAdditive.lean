@@ -60,5 +60,29 @@ noncomputable def descentIsogenyHom (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0
             exact exc (by rw [← eq]; rfl)
           exact descentIsogeny_add_secant a b x y s t hb hd hx hs ne im hP hQ
 
+theorem descentIsogeny_surjective (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    Function.Surjective (descentIsogenyHom a b hb hd) := by
+  intro Q
+  cases Q with
+  | zero => exact ⟨0,rfl⟩
+  | some X Y h =>
+    have eq := (model_eq ..).mp h.1
+    by_cases hx : X=0
+    · subst X
+      have hy : Y=0 := by simpa using eq
+      subst Y
+      obtain ⟨x,hn,e⟩ := (general_two_isogeny_zero_fiber a b hb).mpr
+        (IsAlgClosed.exists_pow_nat_eq _ (by decide : 0<2))
+      refine ⟨.some x 0 (model_smooth a b hb hd (by simpa using e.symm)),?_⟩
+      change descentIsogeny a b hb hd (.some x 0 (model_smooth a b hb hd (by simpa using e.symm))) = _
+      simp [descentIsogeny,hn]
+    · have target : Y^2=X^3-2*a*X^2+(a^2-4*b)*X := by linear_combination eq
+      obtain ⟨x,y,hn,e,ix,iy⟩ := (general_two_isogeny_fiber a b X Y hb hx target).mpr
+        (IsAlgClosed.exists_pow_nat_eq _ (by decide : 0<2))
+      refine ⟨.some x y (model_smooth a b hb hd e),?_⟩
+      change descentIsogeny a b hb hd (.some x y (model_smooth a b hb hd e)) = _
+      simpa only [descentIsogeny,dif_neg hn,Point.some.injEq] using And.intro ix iy
+
 end DyadicDescent
 #print axioms DyadicDescent.descentIsogenyHom
+#print axioms DyadicDescent.descentIsogeny_surjective
