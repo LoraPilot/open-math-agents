@@ -161,8 +161,32 @@ theorem persistent_quartic_of_tower {K : Type} [Field K] [NumberField K]
       exact (descent_dual_after_forward a b hb hd _).trans two
     · intro n; rw [←map_nsmul,half]
 
+/-- Label all forward-kernel classes at once, with a global quartic test for equality. -/
+theorem sha_kernel_quartic_labels {K : Type} [Field K] [NumberField K]
+    (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    ∃ d : (descentShaHom a b hb hd).ker → K,
+      (∀ S, d S ≠ 0 ∧ (∀ v : InfinitePlace K, LocallySolubleQuartic v.Completion a b (d S)) ∧
+        ∀ v : HeightOneSpectrum (𝓞 K), LocallySolubleQuartic (v.adicCompletion K) a b (d S)) ∧
+      ∀ S T, S = T ↔ LocallySolubleQuartic K a b (d S*d T) := by
+  classical
+  let A := (descentShaHom a b hb hd).ker
+  have represent (S : A) := descent_kernel_quadratic a b hb hd S.val S.property
+  choose z rep hT d t nd root values using represent
+  have nt (S : A) : t S ≠ 0 := by
+    intro zero
+    exact nd S (by simpa [zero] using (root S).symm)
+  refine ⟨d,fun S => ⟨nd S,?_⟩,fun S T => ?_⟩
+  · exact (quadratic_mem_sha_iff a b (d S) hb hd (nd S) (t S) (nt S) (root S) (z S) (hT S) (values S)).mp
+      ((rep S).symm ▸ S.val.property)
+  · have eq := quadratic_classes_eq_iff_product_quartic a b _ _ hb hd _ _ (nt S) (nt T)
+      (root S) (root T) (z S) (z T) (hT S) (values S) (values T)
+    rw [rep S,rep T] at eq
+    exact (show S = T ↔ S.val.val = T.val.val from
+      ⟨fun h => h ▸ rfl, fun h => Subtype.ext (Subtype.ext h)⟩).trans eq
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_mem_sha_iff
 #print axioms DyadicDescent.nonzero_descent_kernel_iff
 #print axioms DyadicDescent.quartic_of_kernel_tower
 #print axioms DyadicDescent.persistent_quartic_of_tower
+#print axioms DyadicDescent.sha_kernel_quartic_labels
