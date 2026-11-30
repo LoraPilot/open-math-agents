@@ -385,17 +385,14 @@ private theorem fixed_coordinate_degree (H : Subgroup (Field.absoluteGaloisGroup
   rw [eq]
   exact minpoly.degree_dvd integ
 
-/-- Testing the two coordinate degrees at one exact torsion order bounds
-all dyadic classes admitting a torsion-preserving kernel correction. -/
-theorem sha_bound_of_coordinate_degrees (E : Affine ℚ) (c : selmerCocycles E) (n k : ℕ)
+private theorem sha_bound_of_point_field (E : Affine ℚ) (c : selmerCocycles E) (n k : ℕ)
     (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
     (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
     (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
     (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
     (exclude : ∀ x y (h : (E.baseChange (AlgebraicClosure ℚ)).Nonsingular x y),
       addOrderOf (Affine.Point.some x y h) = 2^(k+1) →
-      ¬ ((minpoly ℚ x).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker) ∧
-         (minpoly ℚ y).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker))) :
+      ¬ IntermediateField.adjoin ℚ {x,y} ≤ IntermediateField.fixedField f.ker) :
     (2^k : ℕ) • cocycleProjection E c = 0 := by
   apply sha_bound_of_fixed_torsion E c n _ hc f V ker rational
   intro T hT fixed
@@ -413,20 +410,52 @@ theorem sha_bound_of_coordinate_degrees (E : Affine ℚ) (c : selmerCocycles E) 
     | zero => exact ne (smul_zero _)
     | some x y h =>
       apply exclude x y h order
-      have coords (g) (hg : g ∈ f.ker) := fixed g hg
-      constructor
-      · apply fixed_coordinate_degree
-        intro g hg
-        have eq := coords g hg
+      apply IntermediateField.adjoin_le_iff.mpr
+      have coords (g) (hg : g ∈ f.ker) : g.toAlgHom x = x ∧ g.toAlgHom y = y := by
+        have eq := fixed g hg
         change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ h) = .some _ _ h at eq
         erw [Affine.Point.map_some] at eq
-        exact (Affine.Point.some.inj eq).1
-      · apply fixed_coordinate_degree
-        intro g hg
-        have eq := coords g hg
-        change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ h) = .some _ _ h at eq
-        erw [Affine.Point.map_some] at eq
-        exact (Affine.Point.some.inj eq).2
+        exact Affine.Point.some.inj eq
+      intro t ht
+      apply (IntermediateField.mem_fixedField_iff _ _).mpr
+      rcases Set.mem_insert_iff.mp ht with rfl|ht
+      · exact fun g hg => (coords g hg).1
+      · obtain rfl := Set.mem_singleton_iff.mp ht
+        exact fun g hg => (coords g hg).2
+
+/-- The full point-field degree controls a class even when both individual
+coordinate degrees divide the correction field degree. -/
+theorem sha_bound_of_point_field_degree (E : Affine ℚ) (c : selmerCocycles E) (n k : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    (exclude : ∀ x y (h : (E.baseChange (AlgebraicClosure ℚ)).Nonsingular x y),
+      addOrderOf (Affine.Point.some x y h) = 2^(k+1) →
+      ¬ Module.finrank ℚ (IntermediateField.adjoin ℚ {x,y}) ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker)) :
+    (2^k : ℕ) • cocycleProjection E c = 0 := by
+  apply sha_bound_of_point_field E c n k hc f V ker rational
+  exact fun x y h order incl => exclude x y h order (IntermediateField.finrank_dvd_of_le_right incl)
+
+/-- Testing the two coordinate degrees at one exact torsion order bounds
+all dyadic classes admitting a torsion-preserving kernel correction. -/
+theorem sha_bound_of_coordinate_degrees (E : Affine ℚ) (c : selmerCocycles E) (n k : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    (exclude : ∀ x y (h : (E.baseChange (AlgebraicClosure ℚ)).Nonsingular x y),
+      addOrderOf (Affine.Point.some x y h) = 2^(k+1) →
+      ¬ ((minpoly ℚ x).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker) ∧
+         (minpoly ℚ y).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker))) :
+    (2^k : ℕ) • cocycleProjection E c = 0 := by
+  apply sha_bound_of_point_field E c n k hc f V ker rational
+  intro x y h order incl
+  apply exclude x y h order
+  have mem := IntermediateField.adjoin_le_iff.mp incl
+  constructor
+  · exact fixed_coordinate_degree _ x ((IntermediateField.mem_fixedField_iff _ _).mp (mem (by simp)))
+  · exact fixed_coordinate_degree _ y ((IntermediateField.mem_fixedField_iff _ _).mp (mem (by simp)))
 
 /-- A field whose degree is prime to three cannot supply any nonzero
 dyadic torsion when all three division abscissas have degree three. -/
@@ -476,3 +505,4 @@ end DyadicDescent
 #print axioms DyadicDescent.sha_zero_of_kernel_moving_roots
 #print axioms DyadicDescent.sha_zero_of_cubic_degree
 #print axioms DyadicDescent.sha_bound_of_coordinate_degrees
+#print axioms DyadicDescent.sha_bound_of_point_field_degree

@@ -216,6 +216,31 @@ theorem no_growth_of_splitting_indices (E : Affine ℚ) [E.IsElliptic] (n : ℕ)
   have order : addOrderOf s = 2^(n+1) := addOrderOf_eq_prime_pow h hs
   exact degree (order ▸ addOrderOf_dvd_iff_nsmul_eq_zero.mpr killed)
 
+open scoped Classical in
+/-- A common upper bound on the degrees of the individual correction fields
+can be compared with the smallest point-field degree at a single torsion order. -/
+theorem no_growth_of_point_field_degrees (E : Affine ℚ) [E.IsElliptic] (k B : ℕ)
+    (large : ∀ x y (h : (E.baseChange (AlgebraicClosure ℚ)).Nonsingular x y),
+      addOrderOf (Affine.Point.some x y h) = 2^(k+1) →
+      B < Module.finrank ℚ (IntermediateField.adjoin ℚ {x,y}))
+    (correct : ∀ c : selmerCocycles E, (2^(k+1) : ℕ) • c = 0 →
+      ∃ H : Subgroup (Field.absoluteGaloisGroup ℚ), ∃ _ : H.Normal,
+        let d := Module.finrank ℚ (IntermediateField.fixedField H)
+        0 < d ∧ d ≤ B ∧ ∃ V : E.galoisRepresentation,
+          (∀ g ∈ H, c.val g = E.galoisRepresentation.ρ g V-V) ∧
+          ∀ g, E.galoisRepresentation.ρ g ((2^(k+1) : ℕ) • V) = (2^(k+1) : ℕ) • V) :
+    NoGrowthAt E k := by
+  intro s hs
+  obtain ⟨c,hc,proj⟩ := projection_dyadic_surjective E (k+1) s hs
+  obtain ⟨H,normal,pos,bound,V,ker,rational⟩ := correct c hc
+  rw [← proj]
+  apply sha_bound_of_point_field_degree E c (k+1) k hc (QuotientGroup.mk' H) V
+  · simpa only [QuotientGroup.ker_mk'] using ker
+  · exact rational
+  · rw [QuotientGroup.ker_mk']
+    intro x y h order dvd
+    exact (Nat.not_lt_of_ge (Nat.le_of_dvd pos dvd)) (bound.trans_lt (large x y h order))
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
@@ -223,3 +248,4 @@ end DyadicDescent
 #print axioms DyadicDescent.stabilization_depth_of_finite_signatures
 #print axioms DyadicDescent.finite_principal_equivalence
 #print axioms DyadicDescent.no_growth_of_splitting_indices
+#print axioms DyadicDescent.no_growth_of_point_field_degrees
