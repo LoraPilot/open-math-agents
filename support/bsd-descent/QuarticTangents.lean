@@ -60,7 +60,32 @@ theorem tangent_lift_quadrics {F : Type*} [Field F] (b r x y z X Y c s : F)
       field_simp
       ring
 
+/-- At s=0 the two quadrics select a multiple of the tangent point.
+The remaining square condition determines whether the fiber has a rational lift. -/
+theorem tangent_lift_zero_fiber {F : Type*} [Field F] [CharZero F]
+    (b r x y z X Y c : F) (base : x^2=4*b*y^2+r*z^2)
+    (nb : b ≠ 0) (nr : r ≠ 0) (nz : z ≠ 0) :
+    (∃ h : F, 0=y*X-x*Y ∧ 4*b*h^2=2*c*(x*X-4*b*y*Y)) ↔
+      ∃ k : F, X=k*x ∧ Y=k*y ∧ IsSquare (c*k*r/(2*b)) := by
+  constructor
+  · rintro ⟨h,cross,quad⟩
+    let k := (x*X-4*b*y*Y)/(r*z^2)
+    have scale : k*(r*z^2)=x*X-4*b*y*Y := by unfold k; field_simp
+    refine ⟨k,?_,?_,h/z,?_⟩
+    · unfold k; field_simp
+      linear_combination -X*base+4*b*y*cross
+    · unfold k; field_simp
+      linear_combination -Y*base+x*cross
+    · rw [←scale] at quad
+      field_simp
+      linear_combination -quad/2
+  · rintro ⟨k,rfl,rfl,h,sq⟩
+    have eq := (div_eq_iff (mul_ne_zero (by norm_num) nb)).mp sq
+    refine ⟨h*z,by ring,?_⟩
+    linear_combination -2*z^2*eq-2*c*k*base
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
 #print axioms DyadicDescent.tangent_lift_quadrics
+#print axioms DyadicDescent.tangent_lift_zero_fiber
