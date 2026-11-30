@@ -118,8 +118,35 @@ theorem fixed_root_of_local_polynomial {K V : Type} [Field K] [Field V] [Algebra
     rw [←Polynomial.eval_map_apply,hx,map_zero]; exact root
   · rw [comm,hx]; exact g.commutes _
 
+open Polynomial in
+theorem fixed_quartic_branch_point {K V : Type} [Field K] [Field V] [Algebra K V]
+    (a b r : K) (hr : r ≠ 0) (hd : a^2-4*b ≠ 0) (u v : V) (n : u ≠ 0 ∨ v ≠ 0)
+    (H : (algebraMap K V r)^2*u^4-2*algebraMap K V a*algebraMap K V r*u^2*v^2+
+      ((algebraMap K V a)^2-4*algebraMap K V b)*v^4 = 0) :
+    ∃ x : AlgebraicClosure K,
+      (algebraMap K _ r)^2*x^4-2*algebraMap K _ a*algebraMap K _ r*x^2+
+        ((algebraMap K _ a)^2-4*algebraMap K _ b) = 0 ∧
+      ∀ g : Field.absoluteGaloisGroup V,
+        (Field.absoluteGaloisGroup.map (algebraMap K V) g).toAlgHom x = x := by
+  have hv : v ≠ 0 := by
+    rintro rfl
+    simp [(map_ne_zero (algebraMap K V)).mpr hr] at H
+    simp [H] at n
+  let p : Polynomial K := C (r^2)*X^4-C (2*a*r)*X^2+C (a^2-4*b)
+  have hp : p ≠ 0 := by
+    intro h
+    have e := congrArg (eval (0 : K)) h
+    simp [p,hd] at e
+  have root : p.aeval (u/v) = 0 := by
+    simp [p,map_ofNat]
+    field_simp [hv]
+    linear_combination H
+  obtain ⟨x,hx,fix⟩ := fixed_root_of_local_polynomial p hp (u/v) root
+  exact ⟨x,by simpa [p,map_ofNat] using hx,fix⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_of_restriction
 #print axioms DyadicDescent.restriction_zero_of_fixed_quartic
 #print axioms DyadicDescent.fixed_root_of_local_square
 #print axioms DyadicDescent.fixed_root_of_local_polynomial
+#print axioms DyadicDescent.fixed_quartic_branch_point
