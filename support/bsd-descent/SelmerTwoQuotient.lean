@@ -161,7 +161,7 @@ theorem selmer_two_kernel_iff (E : Affine ℚ) (s : SelmerTwo E) :
     exact Subtype.ext ((projection_spec E a.val z rep).trans
       (DescentPrincipal.π_eq_zero_of_inhom z P (fun g => (congrFun rep g).trans (val g))))
 
-def selmerTowerOrder : ℕ → ℕ
+@[reducible] def selmerTowerOrder : ℕ → ℕ
   | 0 => 2
   | n+1 => selmerTowerOrder n * 2
 
@@ -188,6 +188,44 @@ theorem compatible_selmer_lift (E : Affine ℚ) [E.IsElliptic]
   · apply congrArg ((QuotientAddGroup.mk : ZAt E (selmerTowerOrder n) → SelmerAt E (selmerTowerOrder n)))
     apply Subtype.ext; apply Subtype.ext; funext g; exact compat n g
 
+private theorem kernel_tower (E : Affine ℚ) [E.IsElliptic] (u : SelmerTwo E)
+    (hu : selmerTwoToSha E u = 0) :
+    ∃ a : (n : ℕ) → SelmerAt E (selmerTowerOrder n), a 0 = u ∧
+      (∀ n, selmerAtToSha E _ (a n) = 0) ∧
+      ∀ n, selmerDouble E _ (a (n+1)) = a n := by
+  induction u using QuotientAddGroup.induction_on with
+  | _ c =>
+    let b : (cocycleProjection E).ker := ⟨c.val,hu⟩
+    let q : ℕ → (cocycleProjection E).ker := Nat.rec b
+      (fun _ v => (principal_kernel_two_divisible E v).choose)
+    have step (n) : 2 • (q (n+1)).val = (q n).val :=
+      congrArg Subtype.val (principal_kernel_two_divisible E (q n)).choose_spec
+    have tors (n) : selmerTowerOrder n • (q n).val = 0 := by
+      induction n with
+      | zero => exact c.property
+      | succ n ih => rw [selmerTowerOrder,mul_smul,step,ih]
+    let d (n) : ZAt E (selmerTowerOrder n) := ⟨(q n).val,tors n⟩
+    refine ⟨fun n => QuotientAddGroup.mk (d n),rfl,fun n => (q n).property,fun n => ?_⟩
+    apply congrArg (QuotientAddGroup.mk : ZAt E (selmerTowerOrder n) → SelmerAt E _)
+    exact Subtype.ext (step n)
+
+theorem compatible_selmer_lift_with_base (E : Affine ℚ) [E.IsElliptic]
+    (s : ℕ → E.tateShafarevich) (bot : 2 • s 0 = 0)
+    (step : ∀ n, 2 • s (n+1) = s n)
+    (u : SelmerTwo E) (hu : selmerTwoToSha E u = s 0) :
+    ∃ a : (n : ℕ) → SelmerAt E (selmerTowerOrder n), a 0 = u ∧
+      (∀ n, selmerAtToSha E _ (a n) = s n) ∧
+      ∀ n, selmerDouble E _ (a (n+1)) = a n := by
+  obtain ⟨a,proj,next⟩ := compatible_selmer_lift E s bot step
+  let a0 : SelmerTwo E := a 0
+  have h : selmerTwoToSha E (u-a0) = 0 := by
+    rw [map_sub,hu,show selmerTwoToSha E a0 = s 0 from proj 0,sub_self]
+  obtain ⟨k,base,zero,trans⟩ := kernel_tower E _ h
+  refine ⟨fun n => k n + a n,by change (k 0 : SelmerTwo E) + a0 = u; rw [base,sub_add_cancel],fun n => ?_,fun n => ?_⟩
+  · rw [map_add,zero,proj,zero_add]
+  · exact (map_add (selmerDouble E (selmerTowerOrder n)) (k (n+1)) (a (n+1))).trans
+      (congrArg₂ (· + ·) (trans n) (next n))
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
 #print axioms DyadicDescent.kummer_classes_equal_iff
@@ -196,3 +234,4 @@ end DyadicDescent
 #print axioms DyadicDescent.selmer_double_to_sha
 #print axioms DyadicDescent.selmer_dyadic_image
 #print axioms DyadicDescent.compatible_selmer_lift
+#print axioms DyadicDescent.compatible_selmer_lift_with_base
