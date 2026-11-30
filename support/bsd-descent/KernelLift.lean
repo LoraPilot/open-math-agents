@@ -4,7 +4,7 @@ namespace IsogenyFiber
 open scoped Classical Topology
 open Filter WeierstrassCurve.Affine ContinuousCohomology
 
-private theorem orbit_continuous {K : Type} [Field K] (E : WeierstrassCurve.Affine K)
+theorem orbit_continuous {K : Type} [Field K] (E : WeierstrassCurve.Affine K)
     (P : (E.baseChange (AlgebraicClosure K)).Point) :
     Continuous (fun g : Field.absoluteGaloisGroup K => E.galoisRepresentation.ρ g P) := by
   let L := AlgebraicClosure K
