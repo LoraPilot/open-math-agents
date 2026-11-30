@@ -1,0 +1,24 @@
+import PrimeSha
+
+/-! The normalized dual embeds Sha of the isogenous curve into the group
+already treated by prime descent. Its entire dyadic torsion is trivial. -/
+
+namespace IsogenyFiber
+
+theorem prime_isogenous_sha_layer_card (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (n : ℕ) :
+    Nat.card {S : (curve (4*(p : ℚ)^2)).tateShafarevich // (2^n : ℕ) • S = 0} = 1 := by
+  let a := -(p : ℚ)^2
+  have ha : a ≠ 0 := neg_ne_zero.mpr (pow_ne_zero _ (by exact_mod_cast (Fact.out : p.Prime).ne_zero))
+  rw [show 4*(p : ℚ)^2 = -4*a by dsimp [a]; ring]
+  let f := shaMorphism (dualMorphism a ha)
+  have trivial (S : (curve (-4*a)).tateShafarevich) (h : (2^n : ℕ) • S = 0) : S = 0 := by
+    apply prime_dual_kernel_zero p hp a rfl ha S
+    have one := prime_sha_layer_card p hp n
+    obtain ⟨sub,_⟩ := Nat.card_eq_one_iff_unique.mp one
+    have image : (2^n : ℕ) • f S = 0 := by rw [← map_nsmul,h,map_zero]
+    exact congrArg Subtype.val (sub.elim ⟨f S,image⟩ ⟨0,smul_zero _⟩)
+  exact Nat.card_eq_one_iff_unique.mpr
+    ⟨⟨fun x y => Subtype.ext ((trivial _ x.2).trans (trivial _ y.2).symm)⟩,⟨⟨0,smul_zero _⟩⟩⟩
+
+end IsogenyFiber
+#print axioms IsogenyFiber.prime_isogenous_sha_layer_card
