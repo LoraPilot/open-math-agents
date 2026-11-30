@@ -1,6 +1,7 @@
 import GeneralIsogenyPoint
 
 namespace DyadicDescent
+open scoped Classical
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- The squareclass d is represented on the normalized model precisely when
@@ -40,5 +41,36 @@ theorem descent_quartic_iff (a b d : K) (hd : d ≠ 0) :
       field_simp [hd,hn]
       grind
 
+/-- At a nonzero target abscissa, conjugating the chosen square root
+translates its geometric lift by the distinguished kernel point. -/
+theorem descent_conjugate_lift (a b t Y : K) (ht : t ≠ 0) (hb : b ≠ 0)
+    (hd : a^2-4*b ≠ 0) (eq : Y^2=(t^2)^3-2*a*(t^2)^2+(a^2-4*b)*t^2)
+    (σ : K ≃+* K) (sa : σ a=a) (sy : σ Y=Y) (st : σ t = -t) :
+    let x := (t^2-a+Y/t)/2
+    ∃ h : (descentModel a b).Nonsingular x (t*x),
+      ∃ h' : (descentModel a b).Nonsingular (σ x) (σ (t*x)),
+      WeierstrassCurve.Affine.Point.some (σ x) (σ (t*x)) h' -
+        WeierstrassCurve.Affine.Point.some x (t*x) h = .some 0 0 (model_smooth a b hb hd (by ring)) := by
+  intro x
+  have sx : σ x = (t^2-a-Y/t)/2 := by dsimp [x]; simp [sa,sy,st,map_ofNat]; ring
+  have prod : x*(σ x)=b := by rw [sx]; dsimp [x]; field_simp [ht]; grind
+  have nx : x ≠ 0 := fun z => hb (by simpa [z] using prod.symm)
+  have total : x+σ x=t^2-a := by rw [sx]; dsimp [x]; ring
+  have h : (descentModel a b).Nonsingular x (t*x) := by
+    apply model_smooth _ _ hb hd
+    grind
+  have h' : (descentModel a b).Nonsingular (σ x) (σ (t*x)) := by
+    apply model_smooth _ _ hb hd
+    rw [map_mul,st]
+    grind
+  refine ⟨h,h',sub_eq_iff_eq_add.mpr ?_⟩
+  rw [add_comm,WeierstrassCurve.Affine.Point.add_of_X_ne nx,
+    WeierstrassCurve.Affine.Point.some.injEq]
+  simp [WeierstrassCurve.Affine.addY,WeierstrassCurve.Affine.negY,
+    WeierstrassCurve.Affine.negAddY,WeierstrassCurve.Affine.addX,
+    WeierstrassCurve.Affine.slope,nx,descentModel,st]
+  grind
+
 end DyadicDescent
 #print axioms DyadicDescent.descent_quartic_iff
+#print axioms DyadicDescent.descent_conjugate_lift
