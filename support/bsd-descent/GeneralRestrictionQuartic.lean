@@ -1,3 +1,4 @@
+import GeneralQuarticCoboundary
 import GeneralLocalQuartic
 import RestrictionDescent
 
@@ -45,5 +46,42 @@ theorem quartic_of_restriction {K V : Type} [Field K] [CharZero K] [Field V] [Ch
     (j t) nt tt (E.baseChange F) base (fun g => Point.map (W' := E) (g.restrictScalars K).toAlgHom)
     (fun _ => rfl) (fun _ _ _ _ _ => rfl) T (Point.map j P) H
 
+/-- Algebraic quartic coordinates fixed by the decomposition group trivialize the restriction. -/
+theorem restriction_zero_of_fixed_quartic {K V : Type} [Field K] [CharZero K]
+    [Field V] [Algebra K V] (a b r : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (t u v w : AlgebraicClosure K) (nt : t ≠ 0) (tr : t^2=algebraMap K _ r)
+    (n : u ≠ 0 ∨ v ≠ 0)
+    (H : t^2*w^2=(t^2)^2*u^4-2*algebraMap K _ a*t^2*u^2*v^2+
+      ((algebraMap K _ a)^2-4*algebraMap K _ b)*v^4)
+    (fixed : ∀ g : Field.absoluteGaloisGroup V,
+      let σ := Field.absoluteGaloisGroup.map (algebraMap K V) g
+      σ.toAlgHom u = u ∧ σ.toAlgHom v = v ∧ σ.toAlgHom w = w)
+    (z : cocycles (descentModel a b).galoisRepresentation 1)
+    (hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0)
+    (hz : ∀ σ : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z σ =
+      if σ.toAlgHom t=t then 0 else Point.some 0 0 hT) :
+    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K V))
+      (𝟙 _) 1).hom (π _ 1 z) = 0 := by
+  let E := descentModel a b
+  let j := algebraMap K (AlgebraicClosure K)
+  let φ := Field.absoluteGaloisGroup.map (algebraMap K V)
+  have base : E.baseChange (AlgebraicClosure K) = descentModel (j a) (j b) := by
+    ext <;> simp [E,j,descentModel,WeierstrassCurve.baseChange,WeierstrassCurve.map]
+  obtain ⟨_,P,hP⟩ := general_quartic_coboundary _ (j a) (j b) t u v w
+    ((map_ne_zero j).mpr hb) (by simpa [j,map_ofNat] using (map_ne_zero j).mpr hd)
+    nt base n H (fun g => (φ g).toRingEquiv)
+    (fun g => Point.map (W' := E) (φ g).toAlgHom)
+    (fun _ => rfl) (fun _ _ _ _ _ => rfl) (fun g => by
+      obtain ⟨hu,hv,hw⟩ := fixed g
+      refine ⟨(φ g).commutes _,(φ g).commutes _,hu,hv,hw,?_⟩
+      apply sq_eq_sq_iff_eq_or_eq_neg.mp
+      rw [←map_pow,tr]; exact (φ g).commutes _)
+  rw [DescentPrincipal.map_π]
+  apply DescentPrincipal.π_eq_zero_of_inhom _ P
+  intro g
+  rw [DescentPrincipal.inhom_cocyclesMap]
+  exact (hz (φ g)).trans (hP g).symm
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_of_restriction
+#print axioms DyadicDescent.restriction_zero_of_fixed_quartic
