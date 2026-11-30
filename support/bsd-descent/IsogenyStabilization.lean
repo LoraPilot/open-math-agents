@@ -1,3 +1,4 @@
+import IsogenyDegreeBound
 import DualSha
 import UniversalTwoTest
 
@@ -10,13 +11,8 @@ open DyadicDescent
 private theorem shift_no_growth {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     (f : A →+ B) (g : B →+ A) (double : ∀ x, g (f x) = 2 • x) (n : ℕ)
     (stop : ∀ y : B, (2^(n+1) : ℕ) • y = 0 → (2^n : ℕ) • y = 0)
-    (x : A) (kill : (2^(n+1+1) : ℕ) • x = 0) : (2^(n+1) : ℕ) • x = 0 := by
-  have large : (2^(n+1) : ℕ) • (2 • f x) = 0 := by
-    rw [← mul_smul, ← pow_succ, ← map_nsmul, kill, map_zero]
-  have mid := stop _ large
-  rw [← mul_smul, ← pow_succ] at mid
-  have small := congrArg g (stop _ mid)
-  simpa only [map_nsmul, double, map_zero, ← mul_smul, ← pow_succ] using small
+    (x : A) (kill : (2^(n+1+1) : ℕ) • x = 0) : (2^(n+1) : ℕ) • x = 0 :=
+  stabilization_shift_of_degree f g 1 1 (by decide) (by simpa using double) n stop x kill
 
 theorem isogeny_no_growth_shift (a : ℚ) (ha : a ≠ 0) (n : ℕ) :
     (NoGrowthAt (curve a) n → NoGrowthAt (curve (-4*a)) (n+1)) ∧
