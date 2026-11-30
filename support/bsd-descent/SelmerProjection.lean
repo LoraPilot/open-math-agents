@@ -374,6 +374,60 @@ theorem sha_zero_of_kernel_moving_roots (E : Affine ℚ) (c : selmerCocycles E) 
   simpa using sha_bound_of_fixed_torsion E c n 1 hc f V ker rational
     (fun T hT fix => by simpa using no_fixed_dyadic_of_moved_roots E roots g ha hb hd n T hT (fix g hg))
 
+private theorem fixed_coordinate_degree (H : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (x : AlgebraicClosure ℚ) (fixed : ∀ g ∈ H, g.toAlgHom x = x) :
+    (minpoly ℚ x).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField H) := by
+  let K := IntermediateField.fixedField H
+  let t : K := ⟨x,(IntermediateField.mem_fixedField_iff _ _).mpr fixed⟩
+  have integ : IsIntegral ℚ t := (isIntegral_algHom_iff K.val K.val.injective).mp
+    (Algebra.IsIntegral.isIntegral (R := ℚ) x)
+  have eq : minpoly ℚ x = minpoly ℚ t := minpoly.algHom_eq K.val K.val.injective t
+  rw [eq]
+  exact minpoly.degree_dvd integ
+
+/-- Testing the two coordinate degrees at one exact torsion order bounds
+all dyadic classes admitting a torsion-preserving kernel correction. -/
+theorem sha_bound_of_coordinate_degrees (E : Affine ℚ) (c : selmerCocycles E) (n k : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    (exclude : ∀ x y (h : (E.baseChange (AlgebraicClosure ℚ)).Nonsingular x y),
+      addOrderOf (Affine.Point.some x y h) = 2^(k+1) →
+      ¬ ((minpoly ℚ x).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker) ∧
+         (minpoly ℚ y).natDegree ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker))) :
+    (2^k : ℕ) • cocycleProjection E c = 0 := by
+  apply sha_bound_of_fixed_torsion E c n _ hc f V ker rational
+  intro T hT fixed
+  clear hc rational
+  induction n generalizing T with
+  | zero => simp [show T = 0 by simpa using hT]
+  | succ j ih =>
+    have half : (2^j : ℕ) • (2 • T) = 0 := by simpa only [← mul_smul,← pow_succ] using hT
+    have small := ih (2 • T) half
+      (fun g hg => by rw [map_nsmul,fixed g hg])
+    by_contra ne
+    have order : addOrderOf T = 2^(k+1) :=
+      addOrderOf_eq_prime_pow ne (by simpa only [pow_succ,mul_smul] using small)
+    cases T with
+    | zero => exact ne (smul_zero _)
+    | some x y h =>
+      apply exclude x y h order
+      have coords (g) (hg : g ∈ f.ker) := fixed g hg
+      constructor
+      · apply fixed_coordinate_degree
+        intro g hg
+        have eq := coords g hg
+        change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ h) = .some _ _ h at eq
+        erw [Affine.Point.map_some] at eq
+        exact (Affine.Point.some.inj eq).1
+      · apply fixed_coordinate_degree
+        intro g hg
+        have eq := coords g hg
+        change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ h) = .some _ _ h at eq
+        erw [Affine.Point.map_some] at eq
+        exact (Affine.Point.some.inj eq).2
+
 /-- A field whose degree is prime to three cannot supply any nonzero
 dyadic torsion when all three division abscissas have degree three. -/
 theorem sha_zero_of_cubic_degree (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
@@ -386,22 +440,18 @@ theorem sha_zero_of_cubic_degree (E : Affine ℚ) (c : selmerCocycles E) (n : �
     (degrees : ∀ x, x=a ∨ x=b ∨ x=d → (minpoly ℚ x).natDegree = 3)
     (fieldDegree : ¬ 3 ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker)) :
     cocycleProjection E c = 0 := by
-  let K := IntermediateField.fixedField f.ker
   have two (T : X E) (h : (2 : ℕ) • T = 0) (fix : ∀ g ∈ f.ker, (X E).ρ g T = T) : T = 0 := by
     rcases BSDResearch.TwoDescent.two_torsion_cases roots two_ne_zero T h with z|⟨x,y,ns,rfl,hx,_⟩
     · exact z
-    · have mem : x ∈ K := by
-        apply (IntermediateField.mem_fixedField_iff _ _).mpr
-        intro g hg
-        have eq := fix g hg
-        change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ ns) = .some _ _ ns at eq
-        rw [Affine.Point.map_some] at eq
-        exact (Affine.Point.some.inj eq).1
-      let t : K := ⟨x,mem⟩
-      have integ : IsIntegral ℚ t := (isIntegral_algHom_iff K.val K.val.injective).mp (Algebra.IsIntegral.isIntegral (R := ℚ) x)
-      have degree := minpoly.degree_dvd integ
-      have eq : minpoly ℚ x = minpoly ℚ t := minpoly.algHom_eq K.val K.val.injective t
-      exact (fieldDegree (((congrArg Polynomial.natDegree eq).symm.trans (degrees x hx)) ▸ degree)).elim
+    · apply False.elim
+      apply fieldDegree
+      rw [← degrees x hx]
+      apply fixed_coordinate_degree
+      intro g hg
+      have eq := fix g hg
+      change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ ns) = .some _ _ ns at eq
+      rw [Affine.Point.map_some] at eq
+      exact (Affine.Point.some.inj eq).1
   have all (j : ℕ) (T : X E) (h : (2^j : ℕ) • T = 0)
       (fix : ∀ g ∈ f.ker, (X E).ρ g T = T) : T = 0 := by
     induction j generalizing T with
@@ -425,3 +475,4 @@ end DyadicDescent
 #print axioms DyadicDescent.sha_bound_of_fixed_torsion
 #print axioms DyadicDescent.sha_zero_of_kernel_moving_roots
 #print axioms DyadicDescent.sha_zero_of_cubic_degree
+#print axioms DyadicDescent.sha_bound_of_coordinate_degrees
