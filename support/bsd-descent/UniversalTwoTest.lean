@@ -1,5 +1,6 @@
 import DyadicRepresentatives
 import Mathlib.FieldTheory.Perfect
+import Mathlib.GroupTheory.Rank
 
 /-! An exact finite test, valid for every rational elliptic curve, for growth from
 one dyadic layer to the next. Only the test domain at level two is fixed; the
@@ -21,25 +22,61 @@ def NoGrowthAt (E : Affine ℚ) (n : ℕ) : Prop :=
 
 private theorem closure_galois (K : Type) [Field K] [CharZero K] : IsGalois K (AlgebraicClosure K) := IsGalois.mk
 
+/-- A common splitting quotient needs only one evaluation per generator. -/
+theorem dyadic_detect_of_quotient (E : Affine ℚ) (n : ℕ) {F : Type*} [Group F] [Finite F]
+    (f : G →* F) (onto : Function.Surjective f)
+    (split : ∀ c : selmerCocycles E, (2^n : ℕ) • c = 0 → ∀ g ∈ f.ker, c.val g = 0) :
+    ∃ W : Finset G, W.card ≤ Group.rank F ∧ ∀ c : selmerCocycles E, (2^n : ℕ) • c = 0 →
+      (∀ g ∈ W, c.val g = 0) → ∀ g, c.val g = 0 := by
+  classical
+  obtain ⟨S,size,gen⟩ := Group.rank_spec F
+  let lift := Function.surjInv onto
+  have back := Function.rightInverse_surjInv onto
+  refine ⟨S.image lift,Finset.card_image_le.trans size.le,fun c hc vanish => ?_⟩
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  have mul (g h : G) := DescentPrincipal.inhom_mul z g h
+  simp only [rep] at mul
+  have one : c.val 1 = 0 := by simpa using mul 1 1
+  let H : Subgroup G :=
+    { carrier := {g | c.val g = 0}
+      one_mem' := one
+      mul_mem' := fun {g h} hg hh => by
+        change c.val g = 0 at hg
+        change c.val h = 0 at hh
+        simpa [hg,hh] using mul g h
+      inv_mem' := fun {g} hg => by
+        change c.val g = 0 at hg
+        simpa [hg,one] using (mul g⁻¹ g).symm }
+  have top : ⊤ ≤ H.map f := by
+    rw [← gen,Subgroup.closure_le]
+    intro y hy
+    exact ⟨lift y,vanish _ (Finset.mem_image_of_mem _ hy),back y⟩
+  have ker : f.ker ≤ H := split c hc
+  intro g
+  change g ∈ H
+  rw [← Subgroup.comap_map_eq_self ker]
+  exact top (Subgroup.mem_top (f g))
+
+set_option backward.isDefEq.respectTransparency false in
 theorem dyadic_detect (E : Affine ℚ) [E.IsElliptic] (n : ℕ) :
     ∃ W : Finset G, ∀ c : selmerCocycles E, (2^n : ℕ) • c = 0 →
       (∀ g ∈ W, c.val g=0) → ∀ g, c.val g=0 := by
   classical
-  obtain ⟨N,hN,_,split⟩ := common_dyadic_splitting_field E n
+  obtain ⟨N,hN,normal,split⟩ := common_dyadic_splitting_field E n
   let : FiniteDimensional ℚ N := hN
-  let : IsGalois ℚ (AlgebraicClosure ℚ) := closure_galois ℚ
-  let : Finite (G ⧸ N.fixingSubgroup) := Nat.finite_of_card_ne_zero (by
+  let galClosure : IsGalois ℚ (AlgebraicClosure ℚ) := closure_galois ℚ
+  let finiteQuot : Finite (G ⧸ N.fixingSubgroup) := Nat.finite_of_card_ne_zero (by
     change N.fixingSubgroup.index ≠ 0
     rw [← IntermediateField.finrank_eq_fixingSubgroup_index]; exact Module.finrank_pos.ne')
-  let := Fintype.ofFinite (G ⧸ N.fixingSubgroup)
-  refine ⟨Finset.univ.image (fun q : G ⧸ N.fixingSubgroup => q.out),fun c hc hW g => ?_⟩
-  obtain ⟨z,hz,rep⟩ := (mem_selmerCocycles E _).mp c.property
-  let q : G ⧸ N.fixingSubgroup := QuotientGroup.mk g
-  have hout := hW q.out (Finset.mem_image.mpr ⟨q,Finset.mem_univ _,rfl⟩)
-  obtain ⟨k,hk⟩ := QuotientGroup.mk_out_eq_mul N.fixingSubgroup g
-  have mul := DescentPrincipal.inhom_mul z g k.val
-  rw [rep,split c hc k.val k.property,map_zero,add_zero] at mul
-  exact ((congrArg c.val hk).trans mul).symm.trans hout
+  let normalN : Normal ℚ N := normal
+  let galN : IsGalois ℚ N := IsGalois.mk
+  let normalFix : N.fixingSubgroup.Normal := by
+    exact (InfiniteGalois.normal_iff_isGalois N).mpr galN
+  let f := QuotientGroup.mk' N.fixingSubgroup
+  obtain ⟨W,_,hW⟩ := dyadic_detect_of_quotient E n f (QuotientGroup.mk'_surjective _) (by
+    intro c hc g hg
+    exact split c hc g ((QuotientGroup.eq_one_iff g).mp hg))
+  exact ⟨W,hW⟩
 
 theorem two_test_of_no_growth (E : Affine ℚ) (W : Finset G) (n : ℕ) (noGrowth : NoGrowthAt E n) :
     TwoTest E W n := by
@@ -193,3 +230,4 @@ end DyadicDescent
 #print axioms DyadicDescent.exact_two_test
 #print axioms DyadicDescent.stabilization_iff_eventual_two_test
 #print axioms DyadicDescent.stabilization_iff_subtower_count
+#print axioms DyadicDescent.dyadic_detect_of_quotient
