@@ -374,6 +374,44 @@ theorem sha_zero_of_kernel_moving_roots (E : Affine ℚ) (c : selmerCocycles E) 
   simpa using sha_bound_of_fixed_torsion E c n 1 hc f V ker rational
     (fun T hT fix => by simpa using no_fixed_dyadic_of_moved_roots E roots g ha hb hd n T hT (fix g hg))
 
+/-- A field whose degree is prime to three cannot supply any nonzero
+dyadic torsion when all three division abscissas have degree three. -/
+theorem sha_zero_of_cubic_degree (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (hc : (2^n : ℕ) • c = 0) {F : Type*} [Group F]
+    (f : Field.absoluteGaloisGroup ℚ →* F) (V : X E)
+    (ker : ∀ k ∈ f.ker, c.val k = (X E).ρ k V-V)
+    (rational : ∀ g, (X E).ρ g ((2^n : ℕ) • V) = (2^n : ℕ) • V)
+    {a b d : AlgebraicClosure ℚ}
+    (roots : BSDResearch.TwoDescent.TwoDivRoots (E.baseChange (AlgebraicClosure ℚ)) a b d)
+    (degrees : ∀ x, x=a ∨ x=b ∨ x=d → (minpoly ℚ x).natDegree = 3)
+    (fieldDegree : ¬ 3 ∣ Module.finrank ℚ (IntermediateField.fixedField f.ker)) :
+    cocycleProjection E c = 0 := by
+  let K := IntermediateField.fixedField f.ker
+  have two (T : X E) (h : (2 : ℕ) • T = 0) (fix : ∀ g ∈ f.ker, (X E).ρ g T = T) : T = 0 := by
+    rcases BSDResearch.TwoDescent.two_torsion_cases roots two_ne_zero T h with z|⟨x,y,ns,rfl,hx,_⟩
+    · exact z
+    · have mem : x ∈ K := by
+        apply (IntermediateField.mem_fixedField_iff _ _).mpr
+        intro g hg
+        have eq := fix g hg
+        change Affine.Point.map (W' := E) g.toAlgHom (.some _ _ ns) = .some _ _ ns at eq
+        rw [Affine.Point.map_some] at eq
+        exact (Affine.Point.some.inj eq).1
+      let t : K := ⟨x,mem⟩
+      have integ : IsIntegral ℚ t := (isIntegral_algHom_iff K.val K.val.injective).mp (Algebra.IsIntegral.isIntegral (R := ℚ) x)
+      have degree := minpoly.degree_dvd integ
+      have eq : minpoly ℚ x = minpoly ℚ t := minpoly.algHom_eq K.val K.val.injective t
+      exact (fieldDegree (((congrArg Polynomial.natDegree eq).symm.trans (degrees x hx)) ▸ degree)).elim
+  have all (j : ℕ) (T : X E) (h : (2^j : ℕ) • T = 0)
+      (fix : ∀ g ∈ f.ker, (X E).ρ g T = T) : T = 0 := by
+    induction j generalizing T with
+    | zero => simpa using h
+    | succ j ih =>
+      rw [pow_succ,mul_smul] at h
+      exact two T (ih _ h (fun g hg => by rw [map_nsmul,fix g hg])) fix
+  simpa using sha_bound_of_fixed_torsion E c n 1 hc f V ker rational
+    (fun T h fix => by simpa using all n T h fix)
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -386,3 +424,4 @@ end DyadicDescent
 #print axioms DyadicDescent.corrected_values_fixed
 #print axioms DyadicDescent.sha_bound_of_fixed_torsion
 #print axioms DyadicDescent.sha_zero_of_kernel_moving_roots
+#print axioms DyadicDescent.sha_zero_of_cubic_degree
