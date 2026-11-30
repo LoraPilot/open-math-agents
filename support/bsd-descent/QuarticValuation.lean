@@ -1,3 +1,4 @@
+import QuarticShaMembership
 import GeneralQuarticDescent
 import Mathlib.RingTheory.Valuation.Basic
 
@@ -46,6 +47,42 @@ theorem square_valuation_of_quartic {K Γ : Type*} [Field K] [CharZero K]
     rw [div_mul_div_comm,eq_div_iff (mul_ne_zero ((map_ne_zero ν).mpr ne) ((map_ne_zero ν).mpr ne)),
       ←hs,xt,map_mul,map_pow,pow_two]
 
+open scoped WithZero in
+open NumberField IsDedekindDomain in
+theorem even_valuation_of_local_descent {K : Type} [Field K] [NumberField K]
+    (a b r : K) (hr : r ≠ 0) (v : HeightOneSpectrum (𝓞 K))
+    (ha : v.valuation K (-2*a) ≤ 1) (hb : v.valuation K (a^2-4*b) = 1)
+    (sol : LocallySolubleQuartic (v.adicCompletion K) a b r) :
+    Even (WithZero.log (v.valuation K r)) := by
+  let V := v.adicCompletion K
+  let j := algebraMap K V
+  let ν : Valuation V ℤᵐ⁰ := Valued.v
+  let _ : CharZero V := Algebra.charZero_of_charZero K _
+  have agree (x : K) : ν (j x) = v.valuation K x := v.valuedAdicCompletion_eq_valuation' x
+  obtain ⟨u,z,w,n,H⟩ := sol
+  have sq := square_valuation_of_quartic ν (j (-2*a)) (j (a^2-4*b)) (j r)
+    ((agree _).trans_le ha) ((agree _).trans hb) ((map_ne_zero j).mpr hr)
+    ⟨u,z,w,n,by
+      simp only [j,V,map_ofNat,map_pow,map_mul,map_sub,map_neg]
+      linear_combination H⟩
+  rw [agree] at sq
+  obtain ⟨s,hs⟩ := sq
+  have ns : s ≠ 0 := by rintro rfl; exact hr (by simpa using hs)
+  exact ⟨WithZero.log s,by rw [hs,WithZero.log_mul ns ns]⟩
+
+open NumberField IsDedekindDomain in
+theorem odd_support_of_integral_descent {K : Type} [Field K] [NumberField K]
+    (a b : 𝓞 K) (r : K) (hr : r ≠ 0) (v : HeightOneSpectrum (𝓞 K))
+    (sol : LocallySolubleQuartic (v.adicCompletion K) (a : K) (b : K) r)
+    (odd : ¬ Even (WithZero.log (v.valuation K r))) : a^2-4*b ∈ v.asIdeal := by
+  by_contra h
+  apply odd
+  apply even_valuation_of_local_descent _ _ r hr v _ _ sol
+  · simpa [map_ofNat] using v.valuation_le_one (K := K) (-2*a)
+  · simpa [map_ofNat] using (v.valuation_eq_one_iff_notMem (K := K)).mpr h
+
 end DyadicDescent
 #print axioms DyadicDescent.square_valuation_of_abscissa
 #print axioms DyadicDescent.square_valuation_of_quartic
+#print axioms DyadicDescent.even_valuation_of_local_descent
+#print axioms DyadicDescent.odd_support_of_integral_descent
