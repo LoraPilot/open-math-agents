@@ -264,6 +264,28 @@ theorem split_tangent_label_norm {F : Type*} [Field F] (σ : F ≃+* F)
   simp only [map_mul,map_add,sb,st,sX,sZ,sc]
   linear_combination b^2*c^2*base
 
+
+/-- The square of a lift of quadratic conjugation acts on a preimage radical
+by the same sign as conjugation on the square root of b. -/
+theorem tangent_radical_conjugation_square {F : Type*} [Field F] (σ : F ≃+* F)
+    (v B m : F) (nv : v ≠ 0) (nB : B ≠ 0) (sm : σ m=m)
+    (norm : v^2*σ (v^2)=B^2*m^2) : σ (σ v)=(σ B/B)*v := by
+  have sq : (v*σ v)^2=(B*m)^2 := by simpa only [map_pow,mul_pow] using norm
+  have nm : m ≠ 0 := by
+    rintro rfl
+    exact (pow_ne_zero 2 (mul_ne_zero nv ((map_ne_zero σ).mpr nv))) (by simpa using sq)
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp sq with pos|neg
+  · have mapped := congrArg σ pos
+    simp only [map_mul,sm] at mapped
+    field_simp
+    apply mul_left_cancel₀ nm
+    linear_combination v*mapped-(σ (σ v))*pos
+  · have mapped := congrArg σ neg
+    simp only [map_mul,map_neg,sm] at mapped
+    field_simp
+    apply mul_left_cancel₀ nm
+    linear_combination (σ (σ v))*neg-v*mapped
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -278,3 +300,4 @@ end DyadicDescent
 #print axioms DyadicDescent.split_tangent_preimage_squareclass
 #print axioms DyadicDescent.split_tangent_zero_squareclass
 #print axioms DyadicDescent.split_tangent_label_norm
+#print axioms DyadicDescent.tangent_radical_conjugation_square
