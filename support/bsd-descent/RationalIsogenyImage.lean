@@ -92,8 +92,63 @@ theorem square_abscissa_after_translation (p : ℕ) [Fact p.Prime] (hp : p % 2 =
   · apply translate (-p) (by ring)
     convert sq using 1; ring
 
+theorem scaleDoubleModel_injective {K : Type*} [Field K] [CharZero K]
+    (a : K) (ha : a ≠ 0) : Function.Injective (scaleDoubleModel a ha) := by
+  intro P Q h
+  cases P <;> cases Q <;> simp_all [scaleDoubleModel,Point.some.injEq]
+
+/-- A rational point outside the doubles modulo two-torsion certifies the descent. -/
+theorem descent_prime_of_primitive_point (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
+    (P : (curve (-(p : ℚ)^2)).Point)
+    (primitive : ∀ T : (curve (-(p : ℚ)^2)).Point, T = -T → ∀ Q, P+T ≠ Q+Q) :
+    TwistCertificate.DescentPrime p := by
+  let a := -(p : ℚ)^2
+  have ha : a ≠ 0 := neg_ne_zero.mpr (pow_ne_zero _ (by exact_mod_cast (Fact.out : p.Prime).ne_zero))
+  apply descent_prime_of_isogeny_cokernel p hp ha
+  intro surj
+  have notself : P ≠ -P := by
+    intro h
+    apply primitive P h 0
+    calc P+P = P+(-P) := congrArg (P+·) h
+         _ = 0+0 := by simp
+  cases P with
+  | zero => exact notself rfl
+  | some x y h =>
+    have hy : y ≠ 0 := by
+      rintro rfl
+      apply notself
+      rw [Point.neg_some,Point.some.injEq]; simp [negY,curve]
+    obtain ⟨T,ht,X,Y,H,add,sq⟩ := square_abscissa_after_translation p (by omega) x y h hy
+    have hx : X ≠ 0 := by
+      rintro rfl
+      have yy : Y = 0 := by simpa using (on_curve _ _ _).mp H.1
+      subst Y
+      have self : Point.some 0 0 H = -Point.some 0 0 H := by
+        rw [Point.neg_some,Point.some.injEq]; simp [negY,curve]
+      rw [← add,neg_add_rev,← ht,add_comm T] at self
+      exact notself (add_right_cancel self)
+    obtain ⟨t,htsq⟩ := sq
+    have tn : t ≠ 0 := fun e => hx (by simpa [e] using htsq)
+    have eq : (curve (-4*(-4*a))).Equation (4*X) (8*Y) := by
+      apply (on_curve _ _ _).mpr
+      linear_combination 64*(on_curve a X Y).mp H.1
+    obtain ⟨u,v,hu,ev,ix,iy,_⟩ := fiber (-4*a) (4*X) (8*Y) (2*t)
+      (mul_ne_zero (by norm_num) ha) (mul_ne_zero (by norm_num) tn)
+      (by rw [htsq]; ring) eq
+    obtain ⟨Q,hQ⟩ := surj (.some u v (smooth _ (mul_ne_zero (by norm_num) ha) ev))
+    apply primitive T ht Q
+    apply scaleDoubleModel_injective a ha
+    change twoIsogeny a ha Q = _ at hQ
+    rw [add]
+    have comp := dual_composition_points a ha Q
+    rw [show (fun (x y : ℚ) => Classical.propDecidable (x = y)) = instDecidableEqRat from Subsingleton.elim _ _] at comp
+    refine Eq.trans ?_ comp
+    rw [hQ]
+    simp only [scaleDoubleModel,twoIsogeny,dif_neg hu,Point.some.injEq,ix,iy,and_self]
+
 end IsogenyFiber
 #print axioms IsogenyFiber.descent_prime_of_isogeny_cokernel
 #print axioms IsogenyFiber.nonsquare_point_outside_image
 #print axioms IsogenyFiber.root_add_abscissa
 #print axioms IsogenyFiber.square_abscissa_after_translation
+#print axioms IsogenyFiber.descent_prime_of_primitive_point
