@@ -1,3 +1,4 @@
+import QuarticTangents
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -28,5 +29,22 @@ theorem normalized_dual_preimage_radical {F : Type*} [Field F] [CharZero F]
     unfold Y
     field_simp
     linear_combination 4*X*val-2*k*quad
+
+/-- A local square multiplier has norm -1/(2bYc), fixing the conjugation
+sign needed to compare the local point with the global cochain. -/
+theorem local_tangent_multiplier_norm {F : Type*} [Field F] [CharZero F]
+    (b t X Y Z P w s c : F) (base : X^2=4*b*Y^2+t^2*Z^2)
+    (pt : P^2=4*b+t^2*w^2) (ev : conicPolar b (t^2) X Y Z P 1 w=c*s^2)
+    (good : 2*b*Y*c ≠ 0) (ns : s ≠ 0) (plus : X+t*Z ≠ 0) (minus : X-t*Z ≠ 0) :
+    let l := fun q : F => (Y*(P+q*w)-(X+q*Z))/(s*(X+q*Z)*c)
+    l t*l (-t)*(2*b*Y*c) = -1 := by
+  have nc : c ≠ 0 := fun h => good (by simp [h])
+  unfold conicPolar at ev
+  dsimp
+  simp only [neg_mul,←sub_eq_add_neg]
+  field_simp [minus,plus,ns,nc]
+  linear_combination (2*b*Y)*(base + Y^2*pt - 2*Y*ev) + c*s^2*base
+
 end DyadicDescent
 #print axioms DyadicDescent.normalized_dual_preimage_radical
+#print axioms DyadicDescent.local_tangent_multiplier_norm
