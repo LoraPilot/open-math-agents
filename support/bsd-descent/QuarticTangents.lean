@@ -202,12 +202,54 @@ theorem split_tangent_isogeny_preimage {F : Type*} [Field F] [CharZero F]
   refine ⟨x,t*u*x,nx,?_,?_,?_,?_⟩
   · linear_combination -x*quad
   · field_simp
-    <;> ring
   · field_simp
     have dbl : 2*x=t^2*u^2-a+t*w := by unfold x; ring
     linear_combination t*u*x*dbl-t*u*quad
   · unfold conicPolar x
     ring
+
+
+/-- In the quadratic splitting field the tangent twist specifies the squareclass
+of an isogeny preimage, up to the fixed factor b*(X+t*Z). -/
+theorem split_tangent_preimage_squareclass {F : Type*} [Field F] [CharZero F]
+    (a b t u w X Y Z c s : F) (hb : b ≠ 0) (ht : t ≠ 0) (hc : c ≠ 0) (hs : s ≠ 0)
+    (sep : X+t*Z ≠ 0) (base : X^2=4*b*Y^2+t^2*Z^2)
+    (quartic : t^2*w^2=t^4*u^4-2*a*t^2*u^2+(a^2-4*b))
+    (ev : conicPolar b (t^2) X Y Z (t^2*u^2-a) 1 w=c*s^2) :
+    ∃ x y k : F, x ≠ 0 ∧ y^2=x^3+a*x^2+b*x ∧
+      (y/x)^2=t^2*u^2 ∧ y*(1-b/x^2)=t^2*u*w ∧ x=b*(X+t*Z)*c*k^2 := by
+  obtain ⟨x,y,nx,curve,first,second,value⟩ := split_tangent_isogeny_preimage a b t u w hb quartic
+  have offset : conicPolar b (t^2) X Y Z t 0 (-1)=t*(X+t*Z) := by unfold conicPolar; ring
+  have changeTwist := tangent_change_twist b (t^2) X Y Z t 0 (-1) (t^2*u^2-a) 1 w c s
+    (by unfold conicPolar; linear_combination base)
+    (by unfold conicPolar; ring)
+    (by unfold conicPolar; linear_combination -quartic)
+    (by rw [offset]; exact mul_ne_zero ht sep) hc hs ev
+  obtain ⟨k,hk⟩ := changeTwist
+  rw [value,offset] at hk
+  refine ⟨x,y,t*k,nx,curve,first,second,?_⟩
+  apply mul_left_cancel₀ (mul_ne_zero (by norm_num : (2:F) ≠ 0) ht)
+  linear_combination hk
+
+
+theorem split_tangent_zero_squareclass {F : Type*} [Field F] [CharZero F]
+    (b t X Y Z P w c h : F) (hb : b ≠ 0) (ht : t ≠ 0) (hc : c ≠ 0) (nz : Z ≠ 0)
+    (base : X^2=4*b*Y^2+t^2*Z^2)
+    (ev : conicPolar b (t^2) X Y Z P 1 w=0)
+    (cross : 0=Y*P-X*1) (quad : 4*b*h^2=2*c*(X*P-4*b*Y*1)) :
+    ∃ q : F, (P+t*w)/2=b*(X+t*Z)*c*q^2 := by
+  obtain ⟨k,p,one,d,sq⟩ := (tangent_lift_zero_fiber b (t^2) X Y Z P 1 c base hb
+    (pow_ne_zero _ ht) nz).mp ⟨h,cross,quad⟩
+  have W : w=k*Z := by
+    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 ht) nz)
+    unfold conicPolar at ev
+    rw [p,one] at ev
+    linear_combination -ev+k*base
+  rw [p,W]
+  refine ⟨d/(t*c),?_⟩
+  have cert := (div_eq_iff (mul_ne_zero (by norm_num : (2:F) ≠ 0) hb)).mp sq
+  field_simp
+  linear_combination (X+t*Z)*cert
 
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
@@ -220,3 +262,5 @@ end DyadicDescent
 #print axioms DyadicDescent.tangent_change_twist
 #print axioms DyadicDescent.tangent_lift_squareclass
 #print axioms DyadicDescent.split_tangent_isogeny_preimage
+#print axioms DyadicDescent.split_tangent_preimage_squareclass
+#print axioms DyadicDescent.split_tangent_zero_squareclass
