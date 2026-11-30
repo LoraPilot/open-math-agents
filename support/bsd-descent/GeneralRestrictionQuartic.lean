@@ -82,6 +82,24 @@ theorem restriction_zero_of_fixed_quartic {K V : Type} [Field K] [CharZero K]
   rw [DescentPrincipal.inhom_cocyclesMap]
   exact (hz (φ g)).trans (hP g).symm
 
+/-- A local square root of a base-field value lifts to a decomposition-fixed root. -/
+theorem fixed_root_of_local_square {K V : Type} [Field K] [Field V] [Algebra K V]
+    (d : K) (w : V) (hw : w^2 = algebraMap K V d) :
+    ∃ x : AlgebraicClosure K, x^2 = algebraMap K _ d ∧
+      ∀ g : Field.absoluteGaloisGroup V,
+        (Field.absoluteGaloisGroup.map (algebraMap K V) g).toAlgHom x = x := by
+  obtain ⟨j,hj,comm⟩ := IsogenyFiber.restriction_embedding (algebraMap K V)
+  obtain ⟨x,hx⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) d)
+    (n := 2) (by decide)
+  have eq : (j x)^2 = (algebraMap V (AlgebraicClosure V) w)^2 := by
+    rw [←map_pow,hx,hj,←map_pow,hw]
+  refine ⟨x,hx,fun g => j.injective ?_⟩
+  rw [comm]
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp eq with h|h
+  · rw [h]; exact g.commutes _
+  · rw [h,map_neg]; exact congrArg Neg.neg (g.commutes w)
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_of_restriction
 #print axioms DyadicDescent.restriction_zero_of_fixed_quartic
+#print axioms DyadicDescent.fixed_root_of_local_square
