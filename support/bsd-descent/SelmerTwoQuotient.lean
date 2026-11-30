@@ -8,11 +8,11 @@ namespace DyadicDescent
 open WeierstrassCurve ContinuousCohomology
 private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
 
-private noncomputable abbrev Z (E : Affine ℚ) :=
-  (nsmulAddMonoidHom (α := selmerCocycles E) 2).ker
+private noncomputable abbrev ZAt (E : Affine ℚ) (m : ℕ) :=
+  (nsmulAddMonoidHom (α := selmerCocycles E) m).ker
 
-private def boundaries (E : Affine ℚ) : AddSubgroup (Z E) where
-  carrier := {c | ∃ T : X E, 2 • T = 0 ∧ ∀ g, c.val.val g = (X E).ρ g T - T}
+private def boundariesAt (E : Affine ℚ) (m : ℕ) : AddSubgroup (ZAt E m) where
+  carrier := {c | ∃ T : X E, m • T = 0 ∧ ∀ g, c.val.val g = (X E).ρ g T - T}
   zero_mem' := ⟨0,by simp,fun g => by simp⟩
   add_mem' := by
     rintro a b ⟨T,hT,ha⟩ ⟨U,hU,hb⟩
@@ -25,15 +25,48 @@ private def boundaries (E : Affine ℚ) : AddSubgroup (Z E) where
     change -a.val.val g = _
     rw [ha,map_neg]; abel
 
-noncomputable abbrev SelmerTwo (E : Affine ℚ) := Z E ⧸ boundaries E
+noncomputable abbrev SelmerAt (E : Affine ℚ) (m : ℕ) := ZAt E m ⧸ boundariesAt E m
 
-noncomputable def selmerTwoToSha (E : Affine ℚ) : SelmerTwo E →+ E.tateShafarevich :=
-  QuotientAddGroup.lift (boundaries E) ((cocycleProjection E).comp (Z E).subtype) (by
+noncomputable def selmerAtToSha (E : Affine ℚ) (m : ℕ) : SelmerAt E m →+ E.tateShafarevich :=
+  QuotientAddGroup.lift (boundariesAt E m) ((cocycleProjection E).comp (ZAt E m).subtype) (by
     rintro c ⟨T,_,eq⟩
     obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.val.property
     apply Subtype.ext
     exact (projection_spec E c.val z rep).trans
       (DescentPrincipal.π_eq_zero_of_inhom z T (fun g => (congrFun rep g).trans (eq g))))
+
+private noncomputable abbrev Z (E : Affine ℚ) := ZAt E 2
+noncomputable abbrev SelmerTwo (E : Affine ℚ) := SelmerAt E 2
+noncomputable abbrev selmerTwoToSha (E : Affine ℚ) := selmerAtToSha E 2
+
+private noncomputable def doubleCocycle (E : Affine ℚ) (m : ℕ) :
+    ZAt E (m*2) →+ ZAt E m :=
+  ((nsmulAddMonoidHom (α := selmerCocycles E) 2).comp (ZAt E (m*2)).subtype).codRestrict _
+    (fun a => by change m • (2 • a.val) = 0; rw [← mul_smul]; exact a.property)
+
+noncomputable def selmerDouble (E : Affine ℚ) (m : ℕ) : SelmerAt E (m*2) →+ SelmerAt E m :=
+  QuotientAddGroup.map _ _ (doubleCocycle E m) (by
+    rintro c ⟨T,tors,eq⟩
+    refine ⟨2 • T,by rw [← mul_smul,tors],fun g => ?_⟩
+    change 2 • c.val.val g = _
+    rw [eq,nsmul_sub,map_nsmul])
+
+theorem selmer_double_to_sha (E : Affine ℚ) (m : ℕ) (s : SelmerAt E (m*2)) :
+    selmerAtToSha E m (selmerDouble E m s) = 2 • selmerAtToSha E (m*2) s := by
+  induction s using QuotientAddGroup.induction_on with
+  | _ c => exact map_nsmul (cocycleProjection E) 2 c.val
+
+theorem selmer_dyadic_image (E : Affine ℚ) [E.IsElliptic] (n : ℕ) (x : E.tateShafarevich) :
+    (∃ s, selmerAtToSha E (2^n) s = x) ↔ (2^n : ℕ) • x = 0 := by
+  constructor
+  · rintro ⟨s,rfl⟩
+    induction s using QuotientAddGroup.induction_on with
+    | _ c =>
+      change (2^n : ℕ) • cocycleProjection E c.val = 0
+      rw [← map_nsmul,show (2^n : ℕ) • c.val = 0 from c.property,map_zero]
+  · intro hx
+    obtain ⟨c,hc,h⟩ := projection_dyadic_surjective E n x hx
+    exact ⟨QuotientAddGroup.mk (⟨c,hc⟩ : ZAt E (2^n)),h⟩
 
 theorem sha_layers_of_registered_selmer_count (E : Affine ℚ) [E.IsElliptic] (b : ℕ)
     (size : Nat.card (SelmerTwo E) ≤ b) (rational : Fin b ↪ SelmerTwo E)
@@ -133,3 +166,5 @@ end DyadicDescent
 #print axioms DyadicDescent.kummer_classes_equal_iff
 #print axioms DyadicDescent.sha_layers_of_distinct_rational_cosets
 #print axioms DyadicDescent.selmer_two_kernel_iff
+#print axioms DyadicDescent.selmer_double_to_sha
+#print axioms DyadicDescent.selmer_dyadic_image
