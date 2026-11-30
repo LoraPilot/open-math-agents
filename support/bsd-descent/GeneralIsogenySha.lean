@@ -129,9 +129,36 @@ theorem descent_forward_after_dual [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b 
   change descentGeometricHom a b hb hd (descentDual a b hb hd (descentGeometricHom a b hb hd P)) = _
   rw [descentDual_comp,map_add] <;> rfl
 
+open ContinuousCohomology in
+theorem descent_kernel_representative [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (S : (descentModel a b).tateShafarevich) (kill : descentShaHom a b hb hd S = 0) :
+    ∃ z : cocycles (descentModel a b).galoisRepresentation 1, π _ 1 z = S.val ∧
+      ∀ g, descentGeometricHom a b hb hd (DescentPrincipal.inhom _ z g) = 0 := by
+  let E := descentModel a b
+  let X := E.galoisRepresentation
+  let Y := (descentModel (-2*a) (a^2-4*b)).galoisRepresentation
+  let f : X ⟶ Y := descentRepresentationHom a b hb hd
+  let i := ContinuousMonoidHom.id (Field.absoluteGaloisGroup K)
+  obtain ⟨z,rep⟩ := DescentPrincipal.π_one_surjective X S.val
+  have hz : π Y 1 (cocyclesMap i f 1 z) = 0 := by
+    have h := ConcreteCategory.congr_hom (π_map i f 1) z
+    change (ContinuousCohomology.map i f 1).hom (π X 1 z) = π Y 1 _ at h
+    apply h.symm.trans
+    rw [rep]
+    have zero := congrArg (fun v : (descentModel (-2*a) (a^2-4*b)).tateShafarevich => v.val) kill
+    exact zero
+  obtain ⟨Q,hQ⟩ := DescentPrincipal.inhom_of_π_eq_zero _ hz
+  obtain ⟨P,rfl⟩ := descentGeometric_surjective a b hb hd Q
+  obtain ⟨w,hw,adjust⟩ := subtract_principal E z P
+  refine ⟨w,hw.trans rep,fun g => ?_⟩
+  have principal := (inhom_map f z g).symm.trans (hQ g)
+  change descentGeometricHom a b hb hd (DescentPrincipal.inhom X z g) = _ at principal
+  erw [adjust,map_sub,map_sub,descentGeometric_equivariant,principal,sub_self]
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
 #print axioms DyadicDescent.descentDualShaHom
 #print axioms DyadicDescent.descent_dual_after_forward
 #print axioms DyadicDescent.descent_forward_after_dual
+#print axioms DyadicDescent.descent_kernel_representative
