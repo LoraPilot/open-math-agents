@@ -9,7 +9,7 @@ def Point (K : Type*) [Field K] (b d : ℤ) : Prop :=
 def Candidates (p : ℕ) (d : ℤ) : Prop :=
   d ∈ ([1,-1,2,-2,p,-(p : ℤ),2*p,-(2*(p : ℤ))] : List ℤ)
 
-theorem original (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
+theorem original_odd (p : ℕ) [Fact p.Prime] (hp : p % 2 = 1) (d : ℤ)
     (hd : Candidates p d) (localPoint : Point ℚ_[2] (-(p : ℤ)^2) d) :
     Point ℚ (-(p : ℤ)^2) d := by
   obtain ⟨u,v,w,huv,h⟩ := localPoint
@@ -31,9 +31,13 @@ theorem original (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
   · exact False.elim (excl p oddp (by simpa using h))
   · exact False.elim (excl (-p) oddp.neg (by simpa using h))
 
-theorem dual (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
+theorem original (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
+    (hd : Candidates p d) (localPoint : Point ℚ_[2] (-(p : ℤ)^2) d) :
+    Point ℚ (-(p : ℤ)^2) d := original_odd p (by omega) d hd localPoint
+
+theorem dual_candidates (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (d : ℤ)
     (hd : Candidates p d) (realPoint : Point ℝ (4*(p : ℤ)^2) d)
-    (localPoint : Point ℚ_[p] (4*(p : ℤ)^2) d) : d = 1 := by
+    (localPoint : Point ℚ_[p] (4*(p : ℤ)^2) d) : d = 1 ∨ d = 2 := by
   obtain ⟨u,v,w,huv,h⟩ := localPoint
   obtain ⟨a,b,c,hab,H⟩ := realPoint
   have pr : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
@@ -49,9 +53,9 @@ theorem dual (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
   have posp : 0 < (p : ℤ) := by exact_mod_cast (Fact.out : p.Prime).pos
   simp only [Candidates,List.mem_cons,List.not_mem_nil,or_false] at hd
   rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · rfl
+  · exact Or.inl rfl
   · omega
-  · exact False.elim (PrimeTwist.dual_two hp u v w huv (by simpa [CongruentOne.cover] using h))
+  · exact Or.inr rfl
   · omega
   · apply False.elim
     exact PrimeTwist.dual_odd_valuation (by omega) p u v w pp (by rw [vp]; decide) huv
@@ -62,6 +66,25 @@ theorem dual (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
     · simpa [CongruentOne.cover] using h
     · rw [Padic.valuation_mul (by norm_num : (2 : ℚ_[p]) ≠ 0) pp, vt, vp]; decide
   · omega
+
+theorem dual (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) (d : ℤ)
+    (hd : Candidates p d) (realPoint : Point ℝ (4*(p : ℤ)^2) d)
+    (localPoint : Point ℚ_[p] (4*(p : ℤ)^2) d) : d = 1 := by
+  rcases dual_candidates p (by omega) d hd realPoint localPoint with h | rfl
+  · exact h
+  · obtain ⟨u,v,w,huv,h⟩ := localPoint
+    exact False.elim (PrimeTwist.dual_two hp u v w huv (by simpa [CongruentOne.cover] using h))
+
+theorem seven_dual_two : Point ℚ (4*(7 : ℤ)^2) 2 :=
+  ⟨1,1,10,Or.inl one_ne_zero,by norm_num [CongruentOne.cover]⟩
+
+theorem dual_of_two_witness (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (d : ℤ)
+    (two : Point ℚ (4*(p : ℤ)^2) 2) (hd : Candidates p d)
+    (realPoint : Point ℝ (4*(p : ℤ)^2) d) (localPoint : Point ℚ_[p] (4*(p : ℤ)^2) d) :
+    Point ℚ (4*(p : ℤ)^2) d := by
+  rcases dual_candidates p hp d hd realPoint localPoint with rfl | rfl
+  · exact ⟨1,0,1,Or.inl one_ne_zero,by simp [CongruentOne.cover]⟩
+  · exact two
 
 end TwistCertificate
 #print axioms TwistCertificate.original
