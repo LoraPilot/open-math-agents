@@ -16,5 +16,45 @@ theorem tangent_radical_composition {F : Type*} [Field F] (g : F ≃+* F)
   have ne : e ≠ 0 := by rintro rfl; simp at he
   cases i <;> cases j <;> simp [actOnTangentRadical,map_div₀,gm,gf,gv] <;> field_simp <;>
     ring_nf <;> simp [he]
+
+/-- For each automorphism the two radical equations determine its sign uniquely. -/
+theorem tangent_radical_unique_sign {F : Type*} [Field F] (g : F ≃+* F)
+    (m B v : F) (swap : Bool) (nm : m ≠ 0) (nB : B ≠ 0) (nv : v ≠ 0)
+    (radical : if swap then v^2*g (v^2)=B^2*m^2 else g (v^2)=v^2) :
+    ∃! e : F, e^2=1 ∧ g v=actOnTangentRadical m B e swap v := by
+  let q := if swap then B*m/v else v
+  have nq : q ≠ 0 := by cases swap <;> simp [q,nB,nm,nv]
+  have square : (g v)^2=q^2 := by
+    cases swap with
+    | false => simpa [q] using radical
+    | true =>
+      simp only [if_true,map_pow] at radical
+      dsimp [q]
+      field_simp
+      linear_combination radical
+  have eval (e : F) : actOnTangentRadical m B e swap v=e*q := by cases swap <;> rfl
+  refine ⟨g v/q,⟨?_,by rw [eval,div_mul_cancel₀ _ nq]⟩,?_⟩
+  · rw [div_pow,square,div_self (pow_ne_zero _ nq)]
+  · rintro f ⟨_,hf⟩
+    rw [eval] at hf
+    exact (eq_div_iff nq).mpr hf.symm
+
+/-- The label over the descent splitting field supplies the radical equations for both signs of t. -/
+theorem split_tangent_unique_sign {F : Type*} [Field F] (g : F ≃+* F)
+    (b t X Y Z c B v : F) (swap : Bool)
+    (sb : g b=b) (sX : g X=X) (sZ : g Z=Z) (sc : g c=c)
+    (st : g t=if swap then -t else t) (base : X^2=4*b*Y^2+t^2*Z^2)
+    (rt : v^2=b*(X+t*Z)*c) (rb : B^2=b)
+    (nv : v ≠ 0) (nB : B ≠ 0) (nm : 2*b*Y*c ≠ 0) :
+    ∃! e : F, e^2=1 ∧ g v=actOnTangentRadical (2*b*Y*c) B e swap v := by
+  apply tangent_radical_unique_sign _ _ _ _ _ nm nB nv
+  cases swap with
+  | false => simp [rt,sb,sX,sZ,sc,st]
+  | true =>
+    simp only [if_true] at st ⊢
+    rw [rt,rb]
+    exact split_tangent_label_norm g b t X Y Z c sb st sX sZ sc base
+
 end DyadicDescent
 #print axioms DyadicDescent.tangent_radical_composition
+#print axioms DyadicDescent.split_tangent_unique_sign
