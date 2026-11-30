@@ -161,6 +161,33 @@ theorem selmer_two_kernel_iff (E : Affine ℚ) (s : SelmerTwo E) :
     exact Subtype.ext ((projection_spec E a.val z rep).trans
       (DescentPrincipal.π_eq_zero_of_inhom z P (fun g => (congrFun rep g).trans (val g))))
 
+def selmerTowerOrder : ℕ → ℕ
+  | 0 => 2
+  | n+1 => selmerTowerOrder n * 2
+
+theorem selmerTowerOrder_eq (n : ℕ) : selmerTowerOrder n = 2^(n+1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [selmerTowerOrder,ih,pow_succ (2 : ℕ) (n+1)]
+
+theorem compatible_selmer_lift (E : Affine ℚ) [E.IsElliptic]
+    (s : ℕ → E.tateShafarevich) (bot : 2 • s 0 = 0)
+    (step : ∀ n, 2 • s (n+1) = s n) :
+    ∃ a : (n : ℕ) → SelmerAt E (selmerTowerOrder n),
+      (∀ n, selmerAtToSha E _ (a n) = s n) ∧
+      ∀ n, selmerDouble E (selmerTowerOrder n) (a (n+1)) = a n := by
+  obtain ⟨z,rep,compat,tors⟩ := compatible_representatives E (geometric_half E) s bot step
+  let c (n : ℕ) : selmerCocycles E := ⟨DescentPrincipal.inhom _ (z n),
+    (mem_selmerCocycles E _).mpr ⟨z n,(rep n).symm ▸ (s n).property,rfl⟩⟩
+  let d (n : ℕ) : ZAt E (selmerTowerOrder n) := ⟨c n,by
+    apply Subtype.ext; funext g
+    change selmerTowerOrder n • DescentPrincipal.inhom _ (z n) g = 0
+    rw [selmerTowerOrder_eq]; exact tors n g⟩
+  refine ⟨fun n => QuotientAddGroup.mk (d n),fun n => ?_,fun n => ?_⟩
+  · exact Subtype.ext ((projection_spec E (c n) (z n) rfl).trans (rep n))
+  · apply congrArg ((QuotientAddGroup.mk : ZAt E (selmerTowerOrder n) → SelmerAt E (selmerTowerOrder n)))
+    apply Subtype.ext; apply Subtype.ext; funext g; exact compat n g
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
 #print axioms DyadicDescent.kummer_classes_equal_iff
@@ -168,3 +195,4 @@ end DyadicDescent
 #print axioms DyadicDescent.selmer_two_kernel_iff
 #print axioms DyadicDescent.selmer_double_to_sha
 #print axioms DyadicDescent.selmer_dyadic_image
+#print axioms DyadicDescent.compatible_selmer_lift
