@@ -58,6 +58,26 @@ theorem descentIsogeny_neg (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
       rw [Affine.Point.neg_some]
       simp [Affine.negY,descentModel,neg_div]
 
+/-- Translation by (0,0) interchanges the two lifts over the affine chart. -/
+theorem descentIsogeny_translate (a b x y : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (hx : x ≠ 0) (h : (descentModel a b).Nonsingular x y) :
+    descentIsogeny a b hb hd (.some x y h + .some 0 0 (model_smooth a b hb hd (by ring))) =
+      descentIsogeny a b hb hd (.some x y h) := by
+  have curve := (model_eq ..).mp h.1
+  have lift : (descentModel a b).Nonsingular (b/x) (-b*y/x^2) := by
+    apply model_smooth _ _ hb hd
+    field_simp [hx]
+    grind
+  have translate : Affine.Point.some x y h + .some 0 0 (model_smooth a b hb hd (by ring)) =
+      .some (b/x) (-b*y/x^2) lift := by
+    rw [Affine.Point.add_of_X_ne hx, Affine.Point.some.injEq]
+    constructor <;> simp [Affine.addY,Affine.negY,Affine.negAddY,Affine.addX,
+      Affine.slope,hx,descentModel] <;> field_simp [hx] <;> grind
+  rw [translate]
+  simp only [descentIsogeny,dif_neg hx,dif_neg (div_ne_zero hb hx),Affine.Point.some.injEq]
+  constructor <;> field_simp [hx,hb] <;> ring
+
 end DyadicDescent
 #print axioms DyadicDescent.descentIsogeny_kernel
 #print axioms DyadicDescent.descentIsogeny_neg
+#print axioms DyadicDescent.descentIsogeny_translate
