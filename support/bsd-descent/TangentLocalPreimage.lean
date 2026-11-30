@@ -184,6 +184,41 @@ theorem local_chord_parameters {F : Type*} [Field F] [CharZero F]
   rw [cancel] at pre
   exact ⟨nk,by unfold l; field_simp,rel,pre.1,pre.2.1⟩
 
+
+/-- The same base-field rational expression is evaluated at both descent roots.
+Its exceptional value is taken from the second quadric. -/
+noncomputable def localTangentMultiplier {F : Type*} [Field F] [DecidableEq F]
+    (X Y Z P w h c s t : F) : F :=
+  if s=0 then h/(Z*t*c) else (Y*(P+t*w)-(X+t*Z))/(s*(X+t*Z)*c)
+
+theorem local_multiplier_spec {F : Type*} [Field F] [CharZero F] [DecidableEq F]
+    (b t X Y Z P w h c s v : F) (nt : t ≠ 0) (nz : Z ≠ 0) (nc : c ≠ 0)
+    (good : 2*b*Y*c ≠ 0)
+    (base : X^2=4*b*Y^2+t^2*Z^2) (pt : P^2=4*b+t^2*w^2)
+    (ev : conicPolar b (t^2) X Y Z P 1 w=c*s^2) (cross : s*h=Y*P-X)
+    (quad : 4*b*h^2=2*c*(X*P-4*b*Y)-c^2*s^2)
+    (vr : v^2=b*(X+t*Z)*c) :
+    let l := localTangentMultiplier X Y Z P w h c s
+    (v*l t)^2=(P+t*w)/2 ∧ l t*l (-t)*(2*b*Y*c) = -1 := by
+  intro l
+  by_cases zero : s=0
+  · subst s
+    simpa [l,localTangentMultiplier] using local_tangent_zero_multiplier b t X Y Z P w h c v nt nz nc
+      base (by linear_combination -cross) (by simpa using ev) (by simpa using quad) vr
+  · have ny : Y ≠ 0 := fun hy => good (by simp [hy])
+    have nb : b ≠ 0 := fun hb => good (by simp [hb])
+    have fac : (X+t*Z)*(X-t*Z)=4*b*Y^2 := by linear_combination base
+    have nonzero : (X+t*Z)*(X-t*Z) ≠ 0 := by rw [fac]; exact mul_ne_zero (mul_ne_zero (by norm_num) nb) (pow_ne_zero 2 ny)
+    have plus := left_ne_zero_of_mul nonzero
+    have minus := right_ne_zero_of_mul nonzero
+    exact ⟨by simpa [l,localTangentMultiplier,zero] using local_tangent_multiplier_root b t X Y Z P w s c v base pt ev vr zero nc plus,
+      by simpa [l,localTangentMultiplier,zero] using local_tangent_multiplier_norm b t X Y Z P w s c base pt ev good zero plus minus⟩
+theorem map_localTangentMultiplier {F L : Type*} [Field F] [Field L] [DecidableEq F] [DecidableEq L]
+    (j : F →+* L) (X Y Z P w h c s t : F) :
+    j (localTangentMultiplier X Y Z P w h c s t)=
+      localTangentMultiplier (j X) (j Y) (j Z) (j P) (j w) (j h) (j c) (j s) (j t) := by
+  by_cases zero : s=0 <;> simp [localTangentMultiplier,zero,map_div₀]
+
 end DyadicDescent
 #print axioms DyadicDescent.normalized_dual_preimage_radical
 #print axioms DyadicDescent.local_tangent_multiplier_norm
@@ -193,3 +228,5 @@ end DyadicDescent
 #print axioms DyadicDescent.local_tangent_zero_multiplier
 #print axioms DyadicDescent.local_tangent_infinity_square
 #print axioms DyadicDescent.local_chord_parameters
+#print axioms DyadicDescent.local_multiplier_spec
+#print axioms DyadicDescent.map_localTangentMultiplier
