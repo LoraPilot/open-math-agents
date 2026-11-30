@@ -21,6 +21,45 @@ theorem half_of_odd_padic_chart {p : ℕ} [hp : Fact p.Prime] (odd : p≠2)
   change (2 : ℤ_[p]) * _=_
   rw [← hu,← mul_assoc,Units.mul_inv,one_mul]
 
+theorem local_decomposition_finite_cutoff (E : Affine ℚ) [E.IsElliptic] (V : Type)
+    [Field V] [Algebra ℚ V]
+    (U : AddSubgroup (E.baseChange V).Point) [U.FiniteIndex]
+    (half : ∀ P : U, ∃ Q : U, (2 : ℕ) • Q=P)
+    (j : AlgebraicClosure ℚ →ₐ[ℚ] AlgebraicClosure V)
+    (d : ℕ → locallyTrivialCocycles E)
+    (locality : ∀ n, locallyTrivial E (d n).val V)
+    (tors : ∀ n g, (2^(n+1) : ℕ) • (d n).val g=0)
+    (step : ∀ n g, (2 : ℕ) • (d (n+1)).val g=(d n).val g)
+    (τ : AlgebraicClosure V ≃ₐ[V] AlgebraicClosure V)
+    (σ : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
+    (compat : ∀ x, τ (j x)=j (σ x))
+    (level : ℕ) (fixT : ∀ (P : E.galoisRepresentation), (2^(level+U.index.factorization 2+1) : ℕ) • P=0 →
+      E.galoisRepresentation.ρ σ P=P) :
+    (d level).val σ=0 := by
+  let f := Affine.Point.map (W' := E) j
+  let i := IsScalarTower.toAlgHom ℚ V (AlgebraicClosure V)
+  let act := Affine.Point.map (W' := E) (τ.restrictScalars ℚ).toAlgHom
+  have fj : Function.Injective f := Affine.Point.map_injective j
+  have commute : (τ.restrictScalars ℚ).toAlgHom.comp j = j.comp σ.toAlgHom := AlgHom.ext compat
+  have fixed (T : (E.baseChange (AlgebraicClosure V)).Point) (hT : (2^(level+U.index.factorization 2+1) : ℕ) • T=0) :
+      act T=T := by
+    obtain ⟨P,rfl⟩ := dyadic_torsion_in_range E j _ T hT
+    have hP : (2^(level+U.index.factorization 2+1) : ℕ) • P=0 := fj (by rw [map_nsmul,map_zero]; exact hT)
+    change Affine.Point.map _ (Affine.Point.map j P)=Affine.Point.map j P
+    rw [Affine.Point.map_map,commute,← Affine.Point.map_map]
+    exact congrArg f (fixT P hP)
+  have rat (P : (E.baseChange V).Point) : act (Affine.Point.map i P)=Affine.Point.map i P := by
+    change Affine.Point.map _ (Affine.Point.map i P)=_
+    rw [Affine.Point.map_map]
+    exact congrArg (fun h => Affine.Point.map (W' := E) h P)
+      (AlgHom.ext (fun x => τ.commutes x))
+  have vanish := local_tower_finite_cutoff act (Affine.Point.map i) rat U half
+    (fun n => f ((d n).val σ)) (fun n => (map_nsmul f 2 _).symm.trans (congrArg f (step n σ)))
+    (fun n => by
+      obtain ⟨P,R,hR,h⟩ := local_kummer_point (d n) (tors n) (locality n) j
+      exact ⟨P,⟨R,hR⟩,h τ σ compat⟩) level fixed
+  exact fj (vanish.trans (map_zero f).symm)
+
 theorem local_decomposition_vanishes (E : Affine ℚ) [E.IsElliptic] (V : Type)
     [Field V] [Algebra ℚ V]
     (U : AddSubgroup (E.baseChange V).Point) [U.FiniteIndex]
@@ -36,29 +75,7 @@ theorem local_decomposition_vanishes (E : Affine ℚ) [E.IsElliptic] (V : Type)
     (fixT : ∀ n (P : E.galoisRepresentation), (2^(n+1) : ℕ) • P=0 →
       E.galoisRepresentation.ρ σ P=P) :
     ∀ n, (d n).val σ=0 := by
-  let f := Affine.Point.map (W' := E) j
-  let i := IsScalarTower.toAlgHom ℚ V (AlgebraicClosure V)
-  let act := Affine.Point.map (W' := E) (τ.restrictScalars ℚ).toAlgHom
-  have fj : Function.Injective f := Affine.Point.map_injective j
-  have commute : (τ.restrictScalars ℚ).toAlgHom.comp j = j.comp σ.toAlgHom := AlgHom.ext compat
-  have fixed (n : ℕ) (T : (E.baseChange (AlgebraicClosure V)).Point) (hT : (2^(n+1) : ℕ) • T=0) :
-      act T=T := by
-    obtain ⟨P,rfl⟩ := dyadic_torsion_in_range E j _ T hT
-    have hP : (2^(n+1) : ℕ) • P=0 := fj (by rw [map_nsmul,map_zero]; exact hT)
-    change Affine.Point.map _ (Affine.Point.map j P)=Affine.Point.map j P
-    rw [Affine.Point.map_map,commute,← Affine.Point.map_map]
-    exact congrArg f (fixT n P hP)
-  have rat (P : (E.baseChange V).Point) : act (Affine.Point.map i P)=Affine.Point.map i P := by
-    change Affine.Point.map _ (Affine.Point.map i P)=_
-    rw [Affine.Point.map_map]
-    exact congrArg (fun h => Affine.Point.map (W' := E) h P)
-      (AlgHom.ext (fun x => τ.commutes x))
-  have vanish := local_tower_vanishes act fixed (Affine.Point.map i) rat U half
-    (fun n => f ((d n).val σ)) (fun n => (map_nsmul f 2 _).symm.trans (congrArg f (step n σ)))
-    (fun n => by
-      obtain ⟨P,R,hR,h⟩ := local_kummer_point (d n) (tors n) (locality n) j
-      exact ⟨P,⟨R,hR⟩,h τ σ compat⟩)
-  exact fun n => fj ((vanish n).trans (map_zero f).symm)
+  exact fun n => local_decomposition_finite_cutoff E V U half j d locality tors step τ σ compat n (fixT _)
 
 /-- For a registered Sha tower the same strictly compatible representatives
 split simultaneously at every finite place carrying the local subgroup input. -/
@@ -88,3 +105,4 @@ end DyadicDescent
 #print axioms DyadicDescent.local_decomposition_vanishes
 #print axioms DyadicDescent.half_of_odd_padic_chart
 #print axioms DyadicDescent.sha_tower_local_splitting
+#print axioms DyadicDescent.local_decomposition_finite_cutoff
