@@ -74,7 +74,42 @@ theorem tangent_signs_to_twotorsion {A : Type*} [AddCommGroup A]
   rw [bit T twoT,bit T twoT,bit U twoU,map_add,gT,gU]
   abel
 
+
+/-- Read a sign from the action on one nonzero radical. -/
+def tangentActionSign {F : Type*} [Field F] (g : F ≃+* F) (m B v : F) (swap : Bool) : F :=
+  g v / (if swap then B*m/v else v)
+
+theorem tangentActionSign_spec {F : Type*} [Field F] (g : F ≃+* F)
+    (m B v : F) (swap : Bool) (nm : m ≠ 0) (nB : B ≠ 0) (nv : v ≠ 0) :
+    g v=actOnTangentRadical m B (tangentActionSign g m B v swap) swap v := by
+  cases swap <;> simp [actOnTangentRadical,tangentActionSign,nB,nm,nv]
+
+theorem tangentActionSign_mul {F : Type*} [Field F] (g h : F ≃+* F)
+    (m B v : F) (i j : Bool) (nm : m ≠ 0) (nB : B ≠ 0) (nv : v ≠ 0)
+    (gm : g m=m)
+    (hg : if i then v^2*g (v^2)=B^2*m^2 else g (v^2)=v^2)
+    (hh : if j then v^2*h (v^2)=B^2*m^2 else h (v^2)=v^2) :
+    tangentActionSign (h.trans g) m B v (xor i j)=
+      tangentActionSign g m B v i*tangentActionSign h m B v j*(if j then g B/B else 1) := by
+  have sq (k : F ≃+* F) (l : Bool) (hr : if l then v^2*k (v^2)=B^2*m^2 else k (v^2)=v^2) :
+      (tangentActionSign k m B v l)^2=1 := by
+    obtain ⟨e,⟨es,ev⟩,_⟩ := tangent_radical_unique_sign k m B v l nm nB nv hr
+    have eq : tangentActionSign k m B v l=e := by
+      cases l <;> simpa [tangentActionSign,actOnTangentRadical,div_eq_iff,nm,nB,nv] using ev
+    rwa [eq]
+  have fixed : g (tangentActionSign h m B v j)=tangentActionSign h m B v j := by
+    have sign := sq_eq_sq_iff_eq_or_eq_neg.mp ((sq h j hh).trans (one_pow 2).symm)
+    rcases sign with pos|neg <;> simp [*]
+  have comp := tangent_radical_composition g m B _ _ v i j nm nB nv (sq g i hg) gm fixed
+    (tangentActionSign_spec g m B v i nm nB nv)
+  rw [←tangentActionSign_spec h m B v j nm nB nv] at comp
+  unfold tangentActionSign
+  change g (h v)/(if xor i j then B*m/v else v)=_
+  apply (div_eq_iff (by cases xor i j <;> simp [nB,nm,nv])).mpr
+  cases i <;> cases j <;> simpa [actOnTangentRadical,tangentActionSign] using comp
+
 end DyadicDescent
 #print axioms DyadicDescent.tangent_radical_composition
 #print axioms DyadicDescent.split_tangent_unique_sign
 #print axioms DyadicDescent.tangent_signs_to_twotorsion
+#print axioms DyadicDescent.tangentActionSign_mul
