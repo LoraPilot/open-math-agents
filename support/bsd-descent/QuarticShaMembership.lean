@@ -11,6 +11,34 @@ def LocallySolubleQuartic {K : Type} [Field K] (V : Type) [Field V] [Algebra K V
   ∃ u v w : V, (u ≠ 0 ∨ v ≠ 0) ∧ algebraMap K V r*w^2=(algebraMap K V r)^2*u^4-
     2*algebraMap K V a*algebraMap K V r*u^2*v^2+((algebraMap K V a)^2-4*algebraMap K V b)*v^4
 
+/-- Swapping the two homogeneous parameters exchanges the two complementary descent factors. -/
+theorem locallySolubleQuartic_complement {K V : Type} [Field K] [Field V] [Algebra K V]
+    (a b r : K) (hr : r ≠ 0) (hd : a^2-4*b ≠ 0) :
+    LocallySolubleQuartic V a b r ↔ LocallySolubleQuartic V a b ((a^2-4*b)/r) := by
+  have swap (d : K) (hn : d ≠ 0) (sol : LocallySolubleQuartic V a b d) :
+      LocallySolubleQuartic V a b ((a^2-4*b)/d) := by
+    obtain ⟨u,v,w,n,H⟩ := sol
+    refine ⟨v,u,w,n.symm,?_⟩
+    simp only [map_div₀,map_sub,map_pow,map_mul,map_ofNat]
+    field_simp [(map_ne_zero (algebraMap K V)).mpr hn]
+    linear_combination ((algebraMap K V a)^2-4*algebraMap K V b)*H
+  refine ⟨swap r hr,fun sol => ?_⟩
+  simpa [div_div_eq_mul_div,hd] using swap _ (div_ne_zero hd hr) sol
+
+/-- Changing the squareclass representative preserves solubility over every extension. -/
+theorem locallySolubleQuartic_mul_square {K V : Type} [Field K] [Field V] [Algebra K V]
+    (a b r c : K) (hc : c ≠ 0) :
+    LocallySolubleQuartic V a b (r*c^2) ↔ LocallySolubleQuartic V a b r := by
+  have scale (d k : K) (nk : k ≠ 0) (sol : LocallySolubleQuartic V a b (d*k^2)) :
+      LocallySolubleQuartic V a b d := by
+    obtain ⟨u,v,w,n,H⟩ := sol
+    refine ⟨algebraMap K V k*u,v,algebraMap K V k*w,
+      n.imp (mul_ne_zero ((map_ne_zero _).mpr nk)) id,?_⟩
+    simp only [map_mul,map_pow] at H
+    linear_combination H
+  refine ⟨scale r c hc,fun sol => scale _ c⁻¹ (inv_ne_zero hc) ?_⟩
+  simpa [←mul_assoc,←mul_pow,hc] using sol
+
 set_option maxHeartbeats 1500000 in
 theorem quadratic_mem_sha_iff {K : Type} [Field K] [NumberField K]
     (a b r : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (hr : r ≠ 0)
