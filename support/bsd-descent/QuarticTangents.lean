@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Ring.Equiv
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -251,6 +252,18 @@ theorem split_tangent_zero_squareclass {F : Type*} [Field F] [CharZero F]
   field_simp
   linear_combination (X+t*Z)*cert
 
+
+/-- The norm of the preimage label represents b, as required when conjugation
+exchanges the two points of the isogeny fiber. -/
+theorem split_tangent_label_norm {F : Type*} [Field F] (σ : F ≃+* F)
+    (b t X Y Z c : F) (sb : σ b=b) (st : σ t= -t) (sX : σ X=X) (sZ : σ Z=Z)
+    (sc : σ c=c) (base : X^2=4*b*Y^2+t^2*Z^2) :
+    let d := b*(X+t*Z)*c
+    d*σ d=b*(2*b*Y*c)^2 := by
+  dsimp
+  simp only [map_mul,map_add,sb,st,sX,sZ,sc]
+  linear_combination b^2*c^2*base
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -264,3 +277,4 @@ end DyadicDescent
 #print axioms DyadicDescent.split_tangent_isogeny_preimage
 #print axioms DyadicDescent.split_tangent_preimage_squareclass
 #print axioms DyadicDescent.split_tangent_zero_squareclass
+#print axioms DyadicDescent.split_tangent_label_norm
