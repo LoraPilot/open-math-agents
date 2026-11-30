@@ -137,6 +137,49 @@ theorem integral_conic_last_coordinate {F Γ R : Type*}
   by_contra! large
   exact (not_lt_of_ge hh) (by simpa [pow_two] using one_lt_mul_of_lt_of_le large large.le)
 
+
+/-- Any field point on a tangent lift has square-valued twist at good reduction. -/
+theorem square_valuation_of_tangent_lift {F Γ R : Type*}
+    [Field F] [CharZero F] [LinearOrderedCommGroupWithZero Γ] [CommRing R] [IsLocalRing R] [Algebra R F]
+    (ν : Valuation F Γ) (ints : ν.Integers R) (a b r x y z : R)
+    (n2 : IsUnit (2:R)) (nb : IsUnit b) (nr : IsUnit r) (nz : IsUnit z)
+    (base : x^2=4*b*y^2+r*z^2) (c u v s h : F) (n : u ≠ 0 ∨ v ≠ 0)
+    (cross : s*h=algebraMap R F y*(algebraMap R F r*u^2-algebraMap R F a*v^2)-algebraMap R F x*v^2)
+    (quad : algebraMap R F (4*b)*h^2=2*c*(algebraMap R F x*(algebraMap R F r*u^2-algebraMap R F a*v^2)-
+      algebraMap R F (4*b*y)*v^2)-c^2*s^2) : IsSquare (ν c) := by
+  let j := algebraMap R F
+  obtain ⟨t,_,U,V,hU,hV,one⟩ := normalize_quartic_pair ν ints u v n
+  let X := r*U^2-a*V^2
+  let Y := V^2
+  have Xeq : j X=t^2*(j r*u^2-j a*v^2) := by simp [X,j,hU,hV]; ring
+  have Yeq : j Y=t^2*v^2 := by simp [Y,j,hV]; ring
+  have q := tangent_quadrics_quartic_image (j a) (j b) (j r) (j x) (j y) (j z) c u v s h
+    (by simpa [map_ofNat] using congrArg j base) (nr.map j).ne_zero (nz.map j).ne_zero cross
+    (by simpa [j,map_ofNat] using quad)
+  obtain ⟨w,curve,tangent⟩ := q
+  have eq : j (X^2-4*b*Y^2)=j r*(t^2*w)^2 := by
+    simp only [map_sub,map_pow,map_mul,map_ofNat,Xeq,Yeq]
+    linear_combination -t^4*curve
+  obtain ⟨W,hW⟩ := integral_conic_last_coordinate ν ints b r X Y _ nr eq
+  have pt : X^2=4*b*Y^2+r*W^2 := by
+    apply ints.hom_inj
+    change j (X^2)=j (4*b*Y^2+r*W^2)
+    change j W=_ at hW
+    simp only [map_add,map_mul,map_pow,hW]
+    simp only [map_sub,map_mul,map_pow] at eq
+    linear_combination eq
+  apply square_valuation_of_primitive_tangent ν ints b r x y z X Y W n2 nb nr nz base pt
+    ((normalized_quartic_primitive a r U V nr one).imp_right Or.inl) c (t*s) (t*h)
+  · change j (conicPolar b r x y z X Y W)=_
+    change j W=_ at hW
+    unfold conicPolar at tangent ⊢
+    simp only [map_sub,map_mul,map_ofNat,Xeq,Yeq,hW]
+    linear_combination t^2*tangent
+  · change j (4*b)*(t*h)^2=2*c*j (x*X-4*b*y*Y)-c^2*(t*s)^2
+    change j (4*b)*h^2=2*c*(j x*(j r*u^2-j a*v^2)-j (4*b*y)*v^2)-c^2*s^2 at quad
+    simp only [map_mul,map_sub,Xeq,Yeq] at quad ⊢
+    linear_combination t^2*quad
+
 end DyadicDescent
 #print axioms DyadicDescent.square_valuation_of_opposite_tangent_unit
 #print axioms DyadicDescent.opposite_tangents_no_common_zero
@@ -145,3 +188,4 @@ end DyadicDescent
 #print axioms DyadicDescent.normalize_quartic_pair
 #print axioms DyadicDescent.normalized_quartic_primitive
 #print axioms DyadicDescent.integral_conic_last_coordinate
+#print axioms DyadicDescent.square_valuation_of_tangent_lift
