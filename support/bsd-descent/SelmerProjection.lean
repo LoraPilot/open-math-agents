@@ -1,4 +1,5 @@
 import DyadicRepresentatives
+import Mathlib.GroupTheory.Sylow
 
 /-! Project native locally trivial cocycles onto registered Sha. The principal
 kernel is divisible by two, including on each successive torsion layer. -/
@@ -115,6 +116,57 @@ theorem index_kills_principal_restriction (E : Affine ℚ)
   rw [sub_neg_eq_add,add_comm,← sub_eq_add_neg]
   exact eq_sub_of_add_eq eq
 
+/-- A dyadic class vanishes exactly when its cocycle is principal on the
+preimage of a Sylow two-subgroup in any finite Galois quotient. -/
+theorem sylow_restriction_detects (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (tors : (2^n : ℕ) • cocycleProjection E c = 0)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (P : Sylow 2 F) :
+    cocycleProjection E c = 0 ↔ ∃ Q : X E,
+      ∀ g, f g ∈ P → c.val g = (X E).ρ g Q-Q := by
+  constructor
+  · intro h
+    obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+    have hz := projection_spec E c z rep
+    rw [h] at hz
+    obtain ⟨Q,eq⟩ := DescentPrincipal.inhom_of_π_eq_zero z hz.symm
+    exact ⟨Q,fun g _ => (congrFun rep g).symm.trans (eq g)⟩
+  · rintro ⟨Q,eq⟩
+    let H := P.toSubgroup.comap f
+    have idx : H.index = P.toSubgroup.index := P.toSubgroup.index_comap_of_surjective onto
+    have odd : ¬ 2 ∣ H.index := idx ▸ P.not_dvd_index
+    have : Finite (Field.absoluteGaloisGroup ℚ ⧸ H) := Nat.finite_of_card_ne_zero
+      (fun h => odd (by change H.index = 0 at h; rw [h]; exact dvd_zero 2))
+    have k := index_kills_principal_restriction E c H Q eq
+    have d := Nat.dvd_gcd (addOrderOf_dvd_iff_nsmul_eq_zero.mpr k)
+      (addOrderOf_dvd_iff_nsmul_eq_zero.mpr tors)
+    rw [(Nat.prime_two.coprime_pow_of_not_dvd odd).gcd_eq_one] at d
+    simpa using (addOrderOf_dvd_iff_nsmul_eq_zero.mp d)
+
+/-- A correction on a subgroup covering the Sylow group suffices if it
+also matches the cocycle on the kernel of the quotient. -/
+theorem sylow_lift_correction (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (tors : (2^n : ℕ) • cocycleProjection E c = 0)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (P : Sylow 2 F) (D : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (covers : P.toSubgroup ≤ D.map f) (Q : X E)
+    (localEq : ∀ g ∈ D, c.val g = (X E).ρ g Q-Q)
+    (kernelEq : ∀ g ∈ f.ker, c.val g = (X E).ρ g Q-Q) : cocycleProjection E c = 0 := by
+  apply (sylow_restriction_detects E c n tors f onto P).mpr
+  refine ⟨Q,fun g hg => ?_⟩
+  obtain ⟨d,hd,same⟩ := covers hg
+  have hk : d⁻¹*g ∈ f.ker := by change f (d⁻¹*g) = 1; simp [same]
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  have eq := DescentPrincipal.inhom_mul z d (d⁻¹*g)
+  rw [rep,mul_inv_cancel_left,localEq d hd,kernelEq _ hk,map_sub] at eq
+  have act : (X E).ρ d ((X E).ρ (d⁻¹*g) Q) = (X E).ρ g Q := by
+    change ((X E).ρ d * (X E).ρ (d⁻¹*g)) Q = _
+    rw [← map_mul,mul_inv_cancel_left]
+  rw [act] at eq
+  exact eq.trans (by abel)
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
+#print axioms DyadicDescent.sylow_restriction_detects
+#print axioms DyadicDescent.sylow_lift_correction
