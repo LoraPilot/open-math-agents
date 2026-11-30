@@ -73,5 +73,48 @@ theorem principal_kernel_two_divisible (E : Affine ℚ) [E.IsElliptic] (a : (coc
   rw [h0]
   abel
 
+/-- A finite-index subgroup on which a cocycle is principal gives an
+annihilator of its registered Sha class, even for a nonnormal subgroup. -/
+theorem index_kills_principal_restriction (E : Affine ℚ)
+    (c : selmerCocycles E) (H : Subgroup (Field.absoluteGaloisGroup ℚ))
+    [Finite (Field.absoluteGaloisGroup ℚ ⧸ H)] (Q : X E)
+    (principal : ∀ g ∈ H, c.val g = (X E).ρ g Q - Q) :
+    H.index • cocycleProjection E c = 0 := by
+  classical
+  let G := Field.absoluteGaloisGroup ℚ
+  let := Fintype.ofFinite (G ⧸ H)
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  obtain ⟨w,hw,eval⟩ := IsogenyFiber.subtract_principal E z Q
+  let d := DescentPrincipal.inhom (X E) w
+  have zero (g : G) (h : g ∈ H) : d g = 0 := by
+    change DescentPrincipal.inhom _ w g = 0
+    rw [eval,rep,principal g h,sub_self]
+  let u (q : G ⧸ H) := d q.out
+  have key (g : G) : u (QuotientGroup.mk g) = d g := by
+    obtain ⟨k,hk⟩ := QuotientGroup.mk_out_eq_mul H g
+    change d _ = d g
+    rw [hk]
+    exact (DescentPrincipal.inhom_mul w g k.val).trans (by rw [show DescentPrincipal.inhom _ w k.val = 0 from zero _ k.property,map_zero,add_zero])
+  have act (g : G) (q : G ⧸ H) : u (g • q) = d g + (X E).ρ g (u q) := by
+    induction q using QuotientGroup.induction_on with
+    | _ h =>
+      change u (QuotientGroup.mk (g*h)) = d g + (X E).ρ g (u (QuotientGroup.mk h))
+      rw [key,key]; exact DescentPrincipal.inhom_mul w g h
+  have sum (g : G) := Equiv.sum_comp (MulAction.toPerm g : Equiv.Perm (G ⧸ H)) u
+  apply Subtype.ext
+  change H.index • (cocycleProjection E c).val = 0
+  rw [projection_spec E c z rep,← hw,← map_nsmul]
+  apply DescentPrincipal.π_eq_zero_of_inhom _ (-(∑ q, u q))
+  intro g
+  rw [inhom_multiple,map_neg]
+  change H.index • d g = _
+  have eq := sum g
+  change ∑ q, u (g • q) = ∑ q, u q at eq
+  simp only [act,Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ,← map_sum] at eq
+  rw [show H.index = Fintype.card (G ⧸ H) from Nat.card_eq_fintype_card]
+  rw [sub_neg_eq_add,add_comm,← sub_eq_add_neg]
+  exact eq_sub_of_add_eq eq
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
+#print axioms DyadicDescent.index_kills_principal_restriction

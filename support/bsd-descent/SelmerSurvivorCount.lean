@@ -199,9 +199,27 @@ theorem finite_principal_equivalence (E : Affine ℚ) [E.IsElliptic] (n : ℕ) :
     exact spec.trans (hw.symm.trans (DescentPrincipal.π_eq_zero_of_inhom w 0
       (fun g => by rw [map_zero,sub_zero]; exact zero g)))
 
+/-- Each class may use a different splitting subgroup. Its index need only
+avoid the full two-power at the tested level. -/
+theorem no_growth_of_splitting_indices (E : Affine ℚ) [E.IsElliptic] (n : ℕ)
+    (split : ∀ c : selmerCocycles E, (2^(n+1) : ℕ) • c = 0 →
+      ∃ H : Subgroup (Field.absoluteGaloisGroup ℚ), Finite (Field.absoluteGaloisGroup ℚ ⧸ H) ∧
+        ¬ 2^(n+1) ∣ H.index ∧
+          ∃ Q : E.galoisRepresentation, ∀ g ∈ H, c.val g = E.galoisRepresentation.ρ g Q-Q) :
+    NoGrowthAt E n := by
+  intro s hs
+  obtain ⟨c,hc,proj⟩ := projection_dyadic_surjective E (n+1) s hs
+  obtain ⟨H,fin,degree,Q,hQ⟩ := split c hc
+  have killed := index_kills_principal_restriction E c H Q hQ
+  rw [proj] at killed
+  by_contra h
+  have order : addOrderOf s = 2^(n+1) := addOrderOf_eq_prime_pow h hs
+  exact degree (order ▸ addOrderOf_dvd_iff_nsmul_eq_zero.mpr killed)
+
 end DyadicDescent
 #print axioms DyadicDescent.selmer_survivor_count
 #print axioms DyadicDescent.eventual_sha_growth_factor
 #print axioms DyadicDescent.stabilization_iff_selmer_coset_cover
 #print axioms DyadicDescent.stabilization_depth_of_finite_signatures
 #print axioms DyadicDescent.finite_principal_equivalence
+#print axioms DyadicDescent.no_growth_of_splitting_indices
