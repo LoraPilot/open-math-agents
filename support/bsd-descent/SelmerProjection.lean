@@ -1,5 +1,6 @@
 import DyadicRepresentatives
 import Mathlib.GroupTheory.Sylow
+import Mathlib.FieldTheory.Galois.Profinite
 
 /-! Project native locally trivial cocycles onto registered Sha. The principal
 kernel is divisible by two, including on each successive torsion layer. -/
@@ -491,6 +492,44 @@ theorem sha_zero_of_cubic_degree (E : Affine ℚ) (c : selmerCocycles E) (n : �
   simpa using sha_bound_of_fixed_torsion E c n 1 hc f V ker rational
     (fun T h fix => by simpa using all n T h fix)
 
+private theorem closure_galois (K : Type) [Field K] [NumberField K] : IsGalois K (AlgebraicClosure K) := IsGalois.mk
+
+/-- The orbit of a geometric point under the cocycle-twisted action gives
+a splitting degree directly, without passing to a normal closure. -/
+theorem twisted_orbit_annihilates (E : Affine ℚ) (c : selmerCocycles E) (V : X E) :
+    let S := Set.range (fun g => (X E).ρ g V-c.val g)
+    S.Finite ∧ S.ncard • cocycleProjection E c = 0 := by
+  classical
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  have mul (g h) := DescentPrincipal.inhom_mul z g h
+  simp only [rep] at mul
+  have one : c.val 1 = 0 := by simpa using mul 1 1
+  let G := Field.absoluteGaloisGroup ℚ
+  let act : MulAction G (X E) :=
+    { smul := fun g P => (X E).ρ g P-c.val g
+      one_smul := fun P => by change (X E).ρ 1 P-c.val 1 = P; rw [map_one,one,sub_zero]; rfl
+      mul_smul := fun g h P => by
+        change (X E).ρ (g*h) P-c.val (g*h) = (X E).ρ g ((X E).ρ h P-c.val h)-c.val g
+        rw [map_mul,mul,map_sub]
+        change (X E).ρ g ((X E).ρ h P)-_ = _
+        abel }
+  let H := MulAction.stabilizer G V
+  have idx := MulAction.index_stabilizer G V
+  change H.index = (Set.range (fun g => (X E).ρ g V-c.val g)).ncard at idx
+  let : DiscreteTopology (X E) := ⟨rfl⟩
+  let : IsGalois ℚ (AlgebraicClosure ℚ) := closure_galois ℚ
+  let : CompactSpace (Field.absoluteGaloisGroup ℚ) := inferInstanceAs (CompactSpace (AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ))
+  have cont : Continuous c.val := rep ▸ DescentPrincipal.continuous_inhom z
+  have finite := (isCompact_range ((IsogenyFiber.orbit_continuous E V).sub cont)).finite_of_discrete
+  refine ⟨finite,?_⟩
+  have pos := (Set.ncard_pos finite).mpr (Set.range_nonempty _)
+  have : Finite (G ⧸ H) := Nat.finite_of_card_ne_zero (idx.trans_ne pos.ne')
+  rw [← idx]
+  apply index_kills_principal_restriction E c H V
+  intro g hg
+  change (X E).ρ g V-c.val g = V at hg
+  rw [sub_eq_iff_eq_add.mp hg]; abel
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -506,3 +545,4 @@ end DyadicDescent
 #print axioms DyadicDescent.sha_zero_of_cubic_degree
 #print axioms DyadicDescent.sha_bound_of_coordinate_degrees
 #print axioms DyadicDescent.sha_bound_of_point_field_degree
+#print axioms DyadicDescent.twisted_orbit_annihilates
