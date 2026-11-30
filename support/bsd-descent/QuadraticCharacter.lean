@@ -51,5 +51,36 @@ theorem realize {K L A : Type*} [Field K] [Field L] [CharZero L] [Algebra K L] [
   · rw [if_neg (by rw [flip g h]; exact neg_ne_self.mpr nt)]
     exact (values g).resolve_left h
 
+/-- A square root defines a continuous character valued in any chosen
+point killed by two. This constructs the character in the reverse direction. -/
+theorem of_root {K L A : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
+    [Algebra.IsIntegral K L] [AddCommGroup A] [TopologicalSpace A]
+    (r : K) (t : L) (ht : t^2=algebraMap K L r) (nt : t ≠ 0) (T : A) (two : T+T=0) :
+    let f := fun g : L ≃ₐ[K] L => if g t=t then (0 : A) else T
+    Continuous f ∧ ∀ g h, f (g*h)=f g+f h := by
+  intro f
+  have sign (g : L ≃ₐ[K] L) : g t=t ∨ g t= -t := by
+    apply sq_eq_sq_iff_eq_or_eq_neg.mp
+    rw [←map_pow,ht,g.commutes]
+  constructor
+  · let H := MulAction.stabilizer (L ≃ₐ[K] L) t
+    have op : IsOpen (H : Set (L ≃ₐ[K] L)) := stabilizer_isOpen_of_isIntegral t
+    have cl := H.isClosed_of_isOpen op
+    apply continuous_def.mpr
+    intro U _
+    by_cases z : (0 : A) ∈ U <;> by_cases v : T ∈ U
+    · have eq : f ⁻¹' U = Set.univ := by ext g; simp [f]; split <;> simp_all
+      rw [eq]; exact isOpen_univ
+    · have eq : f ⁻¹' U = (H : Set _) := by ext g; change (if g t=t then 0 else T) ∈ U ↔ g t=t; split <;> simp_all
+      rwa [eq]
+    · have eq : f ⁻¹' U = (H : Set _)ᶜ := by ext g; change (if g t=t then 0 else T) ∈ U ↔ ¬ g t=t; split <;> simp_all
+      rw [eq]; exact cl.isOpen_compl
+    · have eq : f ⁻¹' U = ∅ := by ext g; simp [f]; split <;> simp_all
+      rw [eq]; exact isOpen_empty
+  · intro g h
+    rcases sign g with hg|hg <;> rcases sign h with hh|hh <;>
+      simp [f,AlgEquiv.mul_apply,hg,hh,neg_ne_self.mpr nt,two]
+
 end QuadraticCharacter
 #print axioms QuadraticCharacter.realize
+#print axioms QuadraticCharacter.of_root
