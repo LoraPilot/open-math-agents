@@ -99,7 +99,27 @@ theorem fixed_root_of_local_square {K V : Type} [Field K] [Field V] [Algebra K V
   · rw [h]; exact g.commutes _
   · rw [h,map_neg]; exact congrArg Neg.neg (g.commutes w)
 
+/-- A local root of a nonzero base polynomial lifts to a root fixed by the local action. -/
+theorem fixed_root_of_local_polynomial {K V : Type} [Field K] [Field V] [Algebra K V]
+    (p : Polynomial K) (hp : p ≠ 0) (w : V) (hw : p.aeval w = 0) :
+    ∃ x : AlgebraicClosure K, p.aeval x = 0 ∧ ∀ g : Field.absoluteGaloisGroup V,
+      (Field.absoluteGaloisGroup.map (algebraMap K V) g).toAlgHom x = x := by
+  obtain ⟨j,hj,comm⟩ := IsogenyFiber.restriction_embedding (algebraMap K V)
+  let q := p.map (algebraMap K (AlgebraicClosure K))
+  have eq : q.map j = (p.map (algebraMap K V)).map (algebraMap V (AlgebraicClosure V)) := by
+    unfold q; rw [Polynomial.map_map,Polynomial.map_map]
+    exact congrArg (fun f => p.map f) (RingHom.ext hj)
+  have root : (q.map j).IsRoot (algebraMap V (AlgebraicClosure V) w) := by
+    rw [eq,Polynomial.IsRoot,Polynomial.eval_map_apply,Polynomial.eval_map_algebraMap,hw,map_zero]
+  obtain ⟨x,hx⟩ := (IsAlgClosed.splits q).mem_range_of_isRoot (Polynomial.map_ne_zero hp) root
+  refine ⟨x,j.injective ?_,fun g => j.injective ?_⟩
+  · rw [←Polynomial.eval_map_algebraMap]
+    change j (q.eval x) = j 0
+    rw [←Polynomial.eval_map_apply,hx,map_zero]; exact root
+  · rw [comm,hx]; exact g.commutes _
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_of_restriction
 #print axioms DyadicDescent.restriction_zero_of_fixed_quartic
 #print axioms DyadicDescent.fixed_root_of_local_square
+#print axioms DyadicDescent.fixed_root_of_local_polynomial
