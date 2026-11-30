@@ -263,6 +263,31 @@ theorem selmer_finite_lift_iff (E : Affine ℚ) [E.IsElliptic] (u : SelmerTwo E)
         rw [step,ih]
     exact ⟨k n + w,by rw [map_add,reduce,base,sub_add_cancel]⟩
 
+/-- Test a generating set of the surviving first-level classes. The point
+witnesses may be chosen independently on the generators. -/
+theorem no_growth_iff_kummer_generators (E : Affine ℚ) [E.IsElliptic] (n : ℕ)
+    (S : Finset (SelmerTwo E)) (lifts : ∀ u ∈ S, u ∈ (selmerToFirst E n).range)
+    (spans : (selmerToFirst E n).range ≤ AddSubgroup.closure (S : Set _) ⊔ (selmerTwoToSha E).ker) :
+    NoGrowthAt E n ↔ ∀ u ∈ S, ∃ (P : X E) (a : Z E),
+      (∀ g, (X E).ρ g (2 • P) = 2 • P) ∧
+      (∀ g, a.val.val g = (X E).ρ g P-P) ∧ QuotientAddGroup.mk a = u := by
+  simp_rw [← selmer_two_kernel_iff]
+  constructor
+  · intro stop u hu
+    have mem := lifts u hu
+    obtain ⟨x,hx⟩ := (selmer_finite_lift_iff E u n).mp mem
+    have two := (selmer_dyadic_image E 1 _).mp ⟨u,rfl⟩
+    have kill : (2^(n+1) : ℕ) • x = 0 := by rw [pow_succ',mul_smul,hx]; simpa using two
+    exact hx.symm.trans (stop x kill)
+  · intro test x kill
+    have le : (selmerToFirst E n).range ≤ (selmerTwoToSha E).ker := by
+      apply spans.trans (sup_le ?_ le_rfl)
+      rw [AddSubgroup.closure_le]
+      exact test
+    have two : (2^1 : ℕ) • ((2^n : ℕ) • x) = 0 := by simpa only [pow_one,← mul_smul,← pow_succ'] using kill
+    obtain ⟨u,hu⟩ := (selmer_dyadic_image E 1 _).mpr two
+    exact hu ▸ le ((selmer_finite_lift_iff E u n).mpr ⟨x,hu.symm⟩)
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
 #print axioms DyadicDescent.kummer_classes_equal_iff
@@ -273,3 +298,4 @@ end DyadicDescent
 #print axioms DyadicDescent.compatible_selmer_lift
 #print axioms DyadicDescent.compatible_selmer_lift_with_base
 #print axioms DyadicDescent.selmer_finite_lift_iff
+#print axioms DyadicDescent.no_growth_iff_kummer_generators
