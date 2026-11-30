@@ -206,9 +206,60 @@ theorem sylow_correction_annihilator (E : Affine ℚ) (c : selmerCocycles E) (n 
     · intro g hg
       rw [eq,scaled g V (ker g hg),map_add,hB g hg]; abel
 
+/-- Transfer from the subgroup where the correction difference is fixed.
+Only its image in the finite quotient enters the annihilator. -/
+theorem correction_stabilizer_index (E : Affine ℚ) (c : selmerCocycles E)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (L : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (U V : X E) (loc : ∀ g ∈ L, c.val g = (X E).ρ g U-U)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
+    (fixed : ∀ g ∈ L, (X E).ρ g (U-V) = U-V) :
+    (L.map f).index • cocycleProjection E c = 0 := by
+  let H := (L.map f).comap f
+  have idx : H.index = (L.map f).index := (L.map f).index_comap_of_surjective onto
+  have : Finite (Field.absoluteGaloisGroup ℚ ⧸ H) := Nat.finite_of_card_ne_zero (by
+    change H.index ≠ 0
+    rw [idx]; exact Subgroup.index_ne_zero_of_finite)
+  rw [← idx]
+  apply index_kills_principal_restriction E c H V
+  intro g hg
+  obtain ⟨d,hd,same⟩ := hg
+  have hk : d⁻¹*g ∈ f.ker := by change f (d⁻¹*g) = 1; simp [same]
+  have fix := fixed d hd
+  rw [map_sub] at fix
+  have matchD : c.val d = (X E).ρ d V-V := by
+    rw [loc d hd,sub_eq_iff_eq_add.mp fix]; abel
+  obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.property
+  have eq := DescentPrincipal.inhom_mul z d (d⁻¹*g)
+  rw [rep,mul_inv_cancel_left,matchD,ker _ hk,map_sub] at eq
+  have act : (X E).ρ d ((X E).ρ (d⁻¹*g) V) = (X E).ρ g V := by
+    change ((X E).ρ d * (X E).ρ (d⁻¹*g)) V = _
+    rw [← map_mul,mul_inv_cancel_left]
+  rw [act] at eq
+  exact eq.trans (by abel)
+
+theorem correction_relative_index (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (tors : (2^n : ℕ) • cocycleProjection E c = 0)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (P : Sylow 2 F) (D L : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (leD : L ≤ D) (covers : P.toSubgroup ≤ D.map f) (U V : X E)
+    (loc : ∀ g ∈ D, c.val g = (X E).ρ g U-U)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V)
+    (fixed : ∀ g ∈ L, (X E).ρ g (U-V) = U-V) :
+    (L.map f).relIndex (D.map f) • cocycleProjection E c = 0 := by
+  have order := addOrderOf_dvd_iff_nsmul_eq_zero.mpr tors
+  have odd : ¬ 2 ∣ (D.map f).index := fun h => P.not_dvd_index (h.trans (Subgroup.index_dvd_of_le covers))
+  have cop := (Nat.prime_two.coprime_pow_of_not_dvd (m := n) odd).symm
+  have kill := correction_stabilizer_index E c f onto L U V (fun g hg => loc g (leD hg)) ker fixed
+  rw [← Subgroup.relIndex_mul_index (Subgroup.map_mono leD : L.map f ≤ D.map f)] at kill
+  exact addOrderOf_dvd_iff_nsmul_eq_zero.mp ((cop.of_dvd_left order).dvd_of_dvd_mul_right
+    (addOrderOf_dvd_iff_nsmul_eq_zero.mpr kill))
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
 #print axioms DyadicDescent.sylow_restriction_detects
 #print axioms DyadicDescent.sylow_lift_correction
 #print axioms DyadicDescent.sylow_correction_annihilator
+#print axioms DyadicDescent.correction_stabilizer_index
+#print axioms DyadicDescent.correction_relative_index
