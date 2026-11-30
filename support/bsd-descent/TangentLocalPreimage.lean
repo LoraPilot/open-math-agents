@@ -105,9 +105,64 @@ theorem local_swap_chord {F : Type*} [Field F] [CharZero F] (a p k l : F)
   · unfold Y Y' X X'
     linear_combination 2*(k-l)*rel
 
+
+/-- At s=0 the second quadric supplies an odd multiplier in t with the same norm as on s≠0. -/
+theorem local_tangent_zero_multiplier {F : Type*} [Field F] [CharZero F]
+    (b t X Y Z P w h c v : F) (nt : t ≠ 0) (nz : Z ≠ 0) (nc : c ≠ 0)
+    (base : X^2=4*b*Y^2+t^2*Z^2) (cross : Y*P=X)
+    (ev : conicPolar b (t^2) X Y Z P 1 w=0)
+    (quad : 4*b*h^2=2*c*(X*P-4*b*Y))
+    (vr : v^2=b*(X+t*Z)*c) :
+    let l := fun q : F => h/(Z*q*c)
+    (v*l t)^2=(P+t*w)/2 ∧ l t*l (-t)*(2*b*Y*c) = -1 := by
+  intro l
+  have diff : Y*(X*P-4*b*Y)=t^2*Z^2 := by linear_combination base+X*cross
+  have y0 : Y ≠ 0 := by
+    rintro rfl
+    exact (mul_ne_zero (pow_ne_zero 2 nt) (pow_ne_zero 2 nz)) (by simpa using diff.symm)
+  have wy : Y*w=Z := by
+    unfold conicPolar at ev
+    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 nt) nz)
+    linear_combination diff-Y*ev
+  have cert : 2*b*Y*h^2=c*t^2*Z^2 := by linear_combination Y*quad/2+c*diff
+  constructor
+  · unfold l
+    rw [mul_pow,vr,div_pow]
+    field_simp
+    apply mul_left_cancel₀ y0
+    linear_combination (X+t*Z)*cert-c*t^2*Z^2*(cross+t*wy)
+  · unfold l
+    field_simp
+    linear_combination -cert
+
+
+/-- An infinite quartic point on the tangent cover forces r to split locally.
+After choosing the root t=w/u², the preimage label itself is a square. -/
+theorem local_tangent_infinity_square {F : Type*} [Field F] [CharZero F]
+    (b r X Y Z u w c s : F) (nr : r ≠ 0) (nu : u ≠ 0) (ny : Y ≠ 0) (nb : b ≠ 0)
+    (base : X^2=4*b*Y^2+r*Z^2) (pt : w^2=r*u^4)
+    (ev : conicPolar b r X Y Z (r*u^2) 0 w=c*s^2) :
+    ∃ t : F, t^2=r ∧ IsSquare (b*(X+t*Z)*c) := by
+  let t := w/u^2
+  have tr : t^2=r := by unfold t; field_simp; linear_combination pt
+  have wval : w=t*u^2 := by unfold t; field_simp
+  have factor : (X+t*Z)*(X-t*Z)=4*b*Y^2 := by linear_combination base-Z^2*tr
+  have nminus : X-t*Z ≠ 0 := fun h => (mul_ne_zero (mul_ne_zero (by norm_num : (4:F) ≠ 0) nb)
+    (pow_ne_zero 2 ny)) (by simpa [h] using factor.symm)
+  have eq : (X-t*Z)*r*u^2=c*s^2 := by
+    unfold conicPolar at ev
+    rw [wval] at ev
+    linear_combination ev
+  have ns : s ≠ 0 := fun h => (mul_ne_zero (mul_ne_zero nminus nr) (pow_ne_zero 2 nu)) (by simpa [h] using eq)
+  refine ⟨t,tr,2*b*Y*t*u/s,?_⟩
+  field_simp
+  linear_combination -(X+t*Z)*eq+r*u^2*factor-4*b*Y^2*u^2*tr
+
 end DyadicDescent
 #print axioms DyadicDescent.normalized_dual_preimage_radical
 #print axioms DyadicDescent.local_tangent_multiplier_norm
 #print axioms DyadicDescent.local_tangent_multiplier_root
 #print axioms DyadicDescent.local_tangent_radical_action
 #print axioms DyadicDescent.local_swap_chord
+#print axioms DyadicDescent.local_tangent_zero_multiplier
+#print axioms DyadicDescent.local_tangent_infinity_square
