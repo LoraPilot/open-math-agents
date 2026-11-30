@@ -46,5 +46,65 @@ theorem sha_layers_of_registered_selmer_count (E : Affine ℚ) [E.IsElliptic] (b
   obtain ⟨c,hc,rfl⟩ := projection_dyadic_surjective E 1 x (by simpa using hx)
   exact ⟨QuotientAddGroup.mk (⟨c,by simpa using hc⟩ : Z E),rfl⟩
 
+theorem exists_kummer_representative (E : Affine ℚ) (P : X E)
+    (fixed : ∀ g, (X E).ρ g (2 • P) = 2 • P) :
+    ∃ a : Z E, (∀ g, a.val.val g = (X E).ρ g P - P) ∧
+      selmerTwoToSha E (QuotientAddGroup.mk a) = 0 := by
+  obtain ⟨w,hw,hg⟩ := IsogenyFiber.subtract_principal E (0 : cocycles (X E) 1) (-P)
+  rw [map_zero] at hw
+  let c : selmerCocycles E := ⟨DescentPrincipal.inhom _ w,
+    (mem_selmerCocycles E _).mpr ⟨w,hw.symm ▸ E.tateShafarevich.zero_mem,rfl⟩⟩
+  have val (g) : c.val g = (X E).ρ g P - P := by
+    change DescentPrincipal.inhom _ w g = _
+    rw [hg,map_neg]
+    have h0 : DescentPrincipal.inhom (X E) 0 g = 0 := by
+      unfold DescentPrincipal.inhom; rw [map_zero]; rfl
+    rw [h0]; abel
+  have tors : 2 • c = 0 := by
+    apply Subtype.ext; funext g
+    change 2 • c.val g = 0
+    rw [val,nsmul_sub,← map_nsmul,fixed,sub_self]
+  exact ⟨⟨c,tors⟩,val,Subtype.ext ((projection_spec E c w rfl).trans hw)⟩
+
+/-- Two Kummer representatives agree precisely when their doubled points
+differ by twice a Galois-fixed point. -/
+theorem kummer_classes_equal_iff (E : Affine ℚ) (a b : Z E) (P Q : X E)
+    (ha : ∀ g, a.val.val g = (X E).ρ g P - P)
+    (hb : ∀ g, b.val.val g = (X E).ρ g Q - Q) :
+    (QuotientAddGroup.mk a : SelmerTwo E) = QuotientAddGroup.mk b ↔
+      ∃ R : X E, (∀ g, (X E).ρ g R = R) ∧ 2 • R = 2 • (P-Q) := by
+  rw [QuotientAddGroup.eq_iff_sub_mem]
+  constructor
+  · rintro ⟨T,ht,h⟩
+    refine ⟨P-Q-T,fun g => ?_,by rw [nsmul_sub,ht,sub_zero]⟩
+    have eq := h g
+    change a.val.val g - b.val.val g = _ at eq
+    rw [ha,hb] at eq
+    rw [map_sub,map_sub]
+    rw [sub_eq_iff_eq_add.mp eq.symm]
+    abel
+  · rintro ⟨R,hr,hd⟩
+    refine ⟨P-Q-R,by rw [nsmul_sub,hd,sub_self],fun g => ?_⟩
+    change a.val.val g - b.val.val g = _
+    rw [ha,hb,map_sub,map_sub,hr]
+    abel
+
+theorem sha_layers_of_distinct_rational_cosets (E : Affine ℚ) [E.IsElliptic] (b : ℕ)
+    (size : Nat.card (SelmerTwo E) ≤ b) (P : Fin b → X E)
+    (rat : ∀ i g, (X E).ρ g (P i) = P i)
+    (distinct : ∀ i j, (∃ R : X E, (∀ g, (X E).ρ g R = R) ∧ 2 • R = P i - P j) → i = j)
+    (n : ℕ) : Nat.card (DyadicLayer E n) = 1 := by
+  choose Q half using fun i => geometric_half E (P i)
+  have twice (i) : 2 • Q i = P i := by rw [two_nsmul,half]
+  choose a val zero using fun i => exists_kummer_representative E (Q i) (by
+    intro g; rw [twice,rat])
+  apply sha_layers_of_registered_selmer_count E b size ⟨fun i => QuotientAddGroup.mk (a i),?_⟩ zero n
+  intro i j eq
+  apply distinct i j
+  obtain ⟨R,hR,h⟩ := (kummer_classes_equal_iff E _ _ _ _ (val i) (val j)).mp eq
+  exact ⟨R,hR,by simpa only [nsmul_sub,twice] using h⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
+#print axioms DyadicDescent.kummer_classes_equal_iff
+#print axioms DyadicDescent.sha_layers_of_distinct_rational_cosets
