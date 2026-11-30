@@ -28,6 +28,32 @@ private instance (E : Affine ℚ) : (dyadicKernel E).Normal where
 
 /-- A nonprincipal bottom class, seen sixteenfold higher to absorb the scalar
 loss, forces the corrected cocycle to hit every point of the target layer. -/
+theorem corrected_full_torsion_image_at (E : Affine ℚ) (scalar : HasScalar17 E)
+    (trans : ∀ P T : X E, (2 : ℕ) • P=0 → P≠0 → (2 : ℕ) • T=0 → T≠0 →
+      ∃ g : G, (X E).ρ g P=T)
+    (n r : ℕ) (c : G → X E) (mul : ∀ g h, c (g*h)=c g+(X E).ρ g (c h))
+    (tors : ∀ g, (2^(n+r+1) : ℕ) • c g=0)
+    (np : ¬ ∃ P : X E, ∀ g, (16 : ℕ) • ((2^n : ℕ) • c g)=(X E).ρ g P-P)
+    (Q : X E) (fixed : ∀ g : G, (X E).ρ g ((2^(n+r+1) : ℕ) • Q)=(2^(n+r+1) : ℕ) • Q) :
+    ∀ T : X E, (2^(n+1) : ℕ) • T=0 → ∃ k : G,
+      (∀ j (P : X E), (2^(j+1) : ℕ) • P=0 → (X E).ρ k P=P) ∧
+      c k-((X E).ρ k Q-Q)=T := by
+  let d (g : G) := c g-((X E).ρ g Q-Q)
+  have dm (g h : G) : d (g*h)=d g+(X E).ρ g (d h) := by
+    simp only [d,mul,map_sub,map_mul]
+    change _ - ((X E).ρ g ((X E).ρ h Q)-Q)=_
+    abel
+  have dt (g : G) : (2^(n+r+1) : ℕ) • d g=0 := by
+    simp only [d,nsmul_sub,tors,← map_nsmul,fixed,sub_self]
+  obtain ⟨s,hs⟩ := scalar
+  obtain ⟨g,large⟩ := growth_modulo_global_division (X E) c _ _ _ mul tors s (hs (n+r)) np Q fixed
+  let k := (g*s)⁻¹*(s*g)
+  have hk : k ∈ dyadicKernel E := fun j => commutator_fixes_torsion (X E) _ 16 g s (hs j)
+  exact full_layer_on_restriction E (dyadicKernel E) d dm (fun a ha b => ha (n+r) _ (dt b))
+    trans n r k hk (by simpa only [Nat.add_right_comm n 1 r] using dt k) large
+
+/-- A nonprincipal bottom class, seen sixteenfold higher to absorb the scalar
+loss, forces the corrected cocycle to hit every point of the target layer. -/
 theorem corrected_full_torsion_image (E : Affine ℚ) (scalar : HasScalar17 E)
     (trans : ∀ P T : X E, (2 : ℕ) • P=0 → P≠0 → (2 : ℕ) • T=0 → T≠0 →
       ∃ g : G, (X E).ρ g P=T)
@@ -38,19 +64,7 @@ theorem corrected_full_torsion_image (E : Affine ℚ) (scalar : HasScalar17 E)
     ∀ T : X E, (2^(n+1) : ℕ) • T=0 → ∃ k : G,
       (∀ j (P : X E), (2^(j+1) : ℕ) • P=0 → (X E).ρ k P=P) ∧
       c k-((X E).ρ k Q-Q)=T := by
-  let d (g : G) := c g-((X E).ρ g Q-Q)
-  have dm (g h : G) : d (g*h)=d g+(X E).ρ g (d h) := by
-    simp only [d,mul,map_sub,map_mul]
-    change _ - ((X E).ρ g ((X E).ρ h Q)-Q)=_
-    abel
-  have dt (g : G) : (2^(n+5) : ℕ) • d g=0 := by
-    simp only [d,nsmul_sub,tors,← map_nsmul,fixed,sub_self]
-  obtain ⟨s,hs⟩ := scalar
-  obtain ⟨g,large⟩ := growth_modulo_global_division (X E) c _ _ _ mul tors s (hs (n+4)) np Q fixed
-  let k := (g*s)⁻¹*(s*g)
-  have hk : k ∈ dyadicKernel E := fun j => commutator_fixes_torsion (X E) _ 16 g s (hs j)
-  exact full_layer_on_restriction E (dyadicKernel E) d dm (fun a ha b => ha (n+4) _ (dt b))
-    trans n 4 k hk (dt k) large
+  exact corrected_full_torsion_image_at E scalar trans n 4 c mul tors np Q fixed
 
 /-- The cocycles here represent the specified Sha tower itself. At level
 n+4 every global correction still realizes the entire E[2^(n+1)] layer
