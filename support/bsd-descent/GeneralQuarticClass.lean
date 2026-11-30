@@ -64,6 +64,35 @@ theorem quadratic_class_mul_discriminant {K : Type} [Field K] [CharZero K]
     exact QuadraticCharacter.of_root_mul r _ t u tr ud nt nu _ two g)
   simpa [zero] using add
 
+/-- Two descent parameters represent the same class precisely when their product quartic is soluble. -/
+theorem quadratic_classes_eq_iff_product_quartic {K : Type} [Field K] [CharZero K]
+    (a b r s : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) (t u : AlgebraicClosure K)
+    (nt : t ≠ 0) (nu : u ≠ 0) (tr : t^2=algebraMap K _ r) (us : u^2=algebraMap K _ s)
+    (z q : cocycles (descentModel a b).galoisRepresentation 1)
+    (hT : ((descentModel a b).baseChange (AlgebraicClosure K)).Nonsingular 0 0)
+    (hz : ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
+      if g.toAlgHom t=t then 0 else Point.some 0 0 hT)
+    (hq : ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ q g =
+      if g.toAlgHom u=u then 0 else Point.some 0 0 hT) :
+    π _ 1 z = π _ 1 q ↔ ∃ U V W : K, (U ≠ 0 ∨ V ≠ 0) ∧
+      (r*s)*W^2=(r*s)^2*U^4-2*a*(r*s)*U^2*V^2+(a^2-4*b)*V^4 := by
+  have prod : (t*u)^2=algebraMap K _ (r*s) := by rw [mul_pow,tr,us,map_mul]
+  obtain ⟨_,w,hw,_⟩ := quadratic_kernel_cocycle a b hb hd _ _ (mul_ne_zero nt nu) prod
+  have two : Point.some 0 0 hT + Point.some 0 0 hT = 0 := by
+    apply Point.add_self_of_Y_eq
+    simp [descentModel,WeierstrassCurve.baseChange,WeierstrassCurve.map,negY]
+  have add := DescentPrincipal.class_add_of_inhom z q w (fun g => by
+    rw [hw,hz,hq]
+    exact QuadraticCharacter.of_root_mul r s t u tr us nt nu _ two g)
+  have self := DescentPrincipal.class_add_of_inhom q q 0 (fun g => by
+    rw [hq]; unfold DescentPrincipal.inhom; rw [map_zero]; split
+    · exact (zero_add _).symm
+    · exact two.symm)
+  rw [map_zero] at self
+  rw [←quadratic_class_zero_iff_quartic a b _ hb hd _ (mul_ne_zero nt nu) prod w hT hw,add, self]
+  exact ⟨fun h => congrArg (· + π _ 1 q) h,add_right_cancel⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_class_zero_iff_quartic
 #print axioms DyadicDescent.quadratic_class_mul_discriminant
+#print axioms DyadicDescent.quadratic_classes_eq_iff_product_quartic
