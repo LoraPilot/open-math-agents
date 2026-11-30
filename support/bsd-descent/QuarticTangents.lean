@@ -143,6 +143,30 @@ theorem tangent_quadrics_quartic_image {F : Type*} [Field F]
     field_simp
     ring
 
+/-- Changing the tangent point rescales the twist by a single field element
+independent of the point at which the tangents are evaluated. -/
+theorem tangent_change_twist {F : Type*} [Field F] [CharZero F]
+    (b r x y z X Y Z u v w c s : F)
+    (hA : conicPolar b r x y z x y z = 0)
+    (hB : conicPolar b r X Y Z X Y Z = 0)
+    (hP : conicPolar b r u v w u v w = 0)
+    (sep : conicPolar b r x y z X Y Z ≠ 0)
+    (nc : c ≠ 0) (ns : s ≠ 0)
+    (ev : conicPolar b r x y z u v w = c*s^2) :
+    ∃ t : F, conicPolar b r X Y Z u v w =
+      (2*b*r*conicPolar b r x y z X Y Z*c)*t^2 := by
+  let d := conicPolar b r x y z X Y Z
+  let e := conicPolar b r X Y Z u v w
+  let det := x*(Y*w-Z*v)-y*(X*w-Z*u)+z*(X*v-Y*u)
+  have gram := conic_tangent_product b r x y z X Y Z u v w hA hB hP
+  rw [ev] at gram
+  change 2*d*(c*s^2)*e = 4*b*r*det^2 at gram
+  change d ≠ 0 at sep
+  refine ⟨det/(d*c*s),?_⟩
+  change e = (2*b*r*d*c)*(det/(d*c*s))^2
+  field_simp
+  linear_combination gram/2
+
 end DyadicDescent
 #print axioms DyadicDescent.quartic_on_conic
 #print axioms DyadicDescent.conic_tangent_product
@@ -151,3 +175,4 @@ end DyadicDescent
 #print axioms DyadicDescent.conic_basepoint_nonzero_z
 #print axioms DyadicDescent.tangent_projection_defined
 #print axioms DyadicDescent.tangent_quadrics_quartic_image
+#print axioms DyadicDescent.tangent_change_twist
