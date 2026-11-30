@@ -77,7 +77,30 @@ theorem descentIsogeny_translate (a b x y : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 
   simp only [descentIsogeny,dif_neg hx,dif_neg (div_ne_zero hb hx),Affine.Point.some.injEq]
   constructor <;> field_simp [hx,hb] <;> ring
 
+/-- The two successive explicit isogenies kill precisely the geometric two-torsion. -/
+theorem descentIsogeny_twice_kernel (a b : K) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (hd' : (-2*a)^2-4*(a^2-4*b) ≠ 0) (P : (descentModel a b).Point) :
+    descentIsogeny _ _ hd hd' (descentIsogeny a b hb hd P) = 0 ↔ P+P=0 := by
+  cases P with
+  | zero => exact ⟨fun _ => zero_add _,fun _ => rfl⟩
+  | some x y h =>
+    by_cases hy : y = 0
+    · subst y
+      rw [Affine.Point.add_self_of_Y_eq (by simp [descentModel,Affine.negY])]
+      by_cases hx : x = 0 <;> simp [descentIsogeny,hx]
+    · have hx : x ≠ 0 := by
+        rintro rfl
+        exact hy (by simpa using (model_eq ..).mp h.1)
+      have ny : y ≠ (descentModel a b).negY x y := by
+        simp only [descentModel,Affine.negY,zero_mul,sub_zero]
+        intro eq
+        apply hy
+        linear_combination eq / 2
+      rw [Affine.Point.add_self_of_Y_ne ny]
+      simp [descentIsogeny,hx,hy]
+
 end DyadicDescent
 #print axioms DyadicDescent.descentIsogeny_kernel
 #print axioms DyadicDescent.descentIsogeny_neg
 #print axioms DyadicDescent.descentIsogeny_translate
+#print axioms DyadicDescent.descentIsogeny_twice_kernel
