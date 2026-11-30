@@ -226,6 +226,43 @@ theorem compatible_selmer_lift_with_base (E : Affine ℚ) [E.IsElliptic]
   · exact (map_add (selmerDouble E (selmerTowerOrder n)) (k (n+1)) (a (n+1))).trans
       (congrArg₂ (· + ·) (trans n) (next n))
 
+noncomputable def selmerToFirst (E : Affine ℚ) :
+    (n : ℕ) → SelmerAt E (selmerTowerOrder n) →+ SelmerTwo E
+  | 0 => AddMonoidHom.id _
+  | n+1 => (selmerToFirst E n).comp (selmerDouble E _)
+
+private theorem first_to_sha (E : Affine ℚ) (n : ℕ) (a : SelmerAt E (selmerTowerOrder n)) :
+    selmerTwoToSha E (selmerToFirst E n a) = (2^n : ℕ) • selmerAtToSha E _ a := by
+  induction n with
+  | zero => simp [selmerToFirst]
+  | succ n ih =>
+    change selmerTwoToSha E (selmerToFirst E n (selmerDouble E _ a)) = _
+    rw [ih,selmer_double_to_sha,pow_succ,mul_smul]
+
+theorem selmer_finite_lift_iff (E : Affine ℚ) [E.IsElliptic] (u : SelmerTwo E) (n : ℕ) :
+    (∃ a, selmerToFirst E n a = u) ↔ ∃ x, (2^n : ℕ) • x = selmerTwoToSha E u := by
+  constructor
+  · rintro ⟨a,rfl⟩
+    exact ⟨_,(first_to_sha E n a).symm⟩
+  · rintro ⟨x,hx⟩
+    have two := (selmer_dyadic_image E 1 (selmerTwoToSha E u)).mp ⟨u,rfl⟩
+    have killed : (2^(n+1) : ℕ) • x = 0 := by
+      rw [pow_succ',mul_smul,hx]; simpa using two
+    obtain ⟨v,hv⟩ := (selmer_dyadic_image E (n+1) x).mpr killed
+    have lift : ∃ w : SelmerAt E (selmerTowerOrder n), selmerAtToSha E _ w = x := by
+      rw [selmerTowerOrder_eq]; exact ⟨v,hv⟩
+    obtain ⟨w,hw⟩ := lift
+    have diff : selmerTwoToSha E (u - selmerToFirst E n w) = 0 := by
+      rw [map_sub,first_to_sha,hw,hx,sub_self]
+    obtain ⟨k,base,_,step⟩ := kernel_tower E _ diff
+    have reduce (j : ℕ) : selmerToFirst E j (k j) = k 0 := by
+      induction j with
+      | zero => rfl
+      | succ j ih =>
+        change selmerToFirst E j (selmerDouble E _ (k (j+1))) = _
+        rw [step,ih]
+    exact ⟨k n + w,by rw [map_add,reduce,base,sub_add_cancel]⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.sha_layers_of_registered_selmer_count
 #print axioms DyadicDescent.kummer_classes_equal_iff
@@ -235,3 +272,4 @@ end DyadicDescent
 #print axioms DyadicDescent.selmer_dyadic_image
 #print axioms DyadicDescent.compatible_selmer_lift
 #print axioms DyadicDescent.compatible_selmer_lift_with_base
+#print axioms DyadicDescent.selmer_finite_lift_iff
