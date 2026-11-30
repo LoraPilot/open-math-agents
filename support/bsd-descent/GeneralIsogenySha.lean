@@ -1,3 +1,4 @@
+import TowerKummer
 import InhomogeneousLift
 import GeneralIsogenyAdditive
 import NativeIsogeny
@@ -304,6 +305,36 @@ theorem second_sha_kernel_le_dual [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b �
   apply (descentDual_kernel a b hb hd _ hT).mpr
   rw [hz]; split <;> simp
 
+theorem descentDual_surjective [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0) :
+    Function.Surjective (descentDual a b hb hd) := by
+  let E := descentModel a b
+  have disc : E.Δ = 16*b^2*(a^2-4*b) := by
+    simp [E,descentModel,WeierstrassCurve.Δ,WeierstrassCurve.b₂,WeierstrassCurve.b₄,
+      WeierstrassCurve.b₆,WeierstrassCurve.b₈]
+    ring
+  let _ : E.IsElliptic := ⟨isUnit_iff_ne_zero.mpr (disc ▸
+    mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hb)) hd)⟩
+  intro P
+  obtain ⟨Q,h⟩ := geometric_half E P
+  exact ⟨descentGeometricHom a b hb hd Q,(descentDual_comp a b hb hd Q).trans h⟩
+
+theorem dual_sha_kernel_eq_second [NumberField K] (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+    (hd' : (-2*a)^2-4*(a^2-4*b) ≠ 0) :
+    (descentDualShaHom a b hb hd).ker = (descentShaHom (-2*a) (a^2-4*b) hd hd').ker := by
+  apply le_antisymm _ (second_sha_kernel_le_dual a b hb hd hd')
+  apply sha_kernel_le_of_geometric (descentDualRepresentation a b hb hd)
+    (descentRepresentationHom (-2*a) (a^2-4*b) hd hd') (descentDual_surjective a b hb hd)
+  intro P hP
+  let E := descentModel (-2*a) (a^2-4*b)
+  have hT : (E.baseChange (AlgebraicClosure K)).Nonsingular 0 0 := by
+    rw [show E.baseChange (AlgebraicClosure K) = _ from source_bc _ _]
+    exact model_smooth _ _ ((map_ne_zero A).mpr hd) (geom_hd _ _ hd') (by ring)
+  rcases (descentDual_kernel a b hb hd P hT).mp hP with h|h
+  · subst P; exact map_zero _
+  · subst P
+    change descentGeometricHom _ _ hd hd' (.some 0 0 hT) = 0
+    simp [descentGeometricHom,cast_some,hom_apply,descentIsogeny]
+
 end DyadicDescent
 #print axioms DyadicDescent.descentShaHom
 #print axioms DyadicDescent.descentGeometric_surjective
@@ -316,3 +347,5 @@ end DyadicDescent
 #print axioms DyadicDescent.descent_image_tower
 #print axioms DyadicDescent.descentDual_kernel
 #print axioms DyadicDescent.second_sha_kernel_le_dual
+#print axioms DyadicDescent.descentDual_surjective
+#print axioms DyadicDescent.dual_sha_kernel_eq_second

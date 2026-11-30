@@ -9,9 +9,9 @@ open ContinuousCohomology WeierstrassCurve NumberField CategoryTheory
 open BSDResearch BSDResearch.TwoDescent
 open scoped Classical
 
-theorem geometric_half (E : Affine ℚ) [E.IsElliptic] :
+theorem geometric_half {K : Type} [Field K] [NumberField K] (E : Affine K) [E.IsElliptic] :
     ∀ P : E.galoisRepresentation, ∃ Q : E.galoisRepresentation, Q+Q=P := by
-  let C := AlgebraicClosure ℚ
+  let C := AlgebraicClosure K
   change ∀ P : (E.baseChange C).Point, ∃ Q : (E.baseChange C).Point, Q+Q=P
   have h2 : (2 : C) ≠ 0 := by exact two_ne_zero
   obtain ⟨e₁,e₂,e₃,he⟩ := exists_twoDivRoots E (A := C) h2
