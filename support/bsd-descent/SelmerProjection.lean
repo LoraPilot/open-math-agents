@@ -255,6 +255,43 @@ theorem correction_relative_index (E : Affine ℚ) (c : selmerCocycles E) (n : �
   exact addOrderOf_dvd_iff_nsmul_eq_zero.mp ((cop.of_dvd_left order).dvd_of_dvd_mul_right
     (addOrderOf_dvd_iff_nsmul_eq_zero.mpr kill))
 
+/-- The actual orbit size of the correction difference annihilates the class.
+Agreement on the intersection makes this orbit factor through the finite quotient. -/
+theorem correction_orbit_annihilator (E : Affine ℚ) (c : selmerCocycles E) (n : ℕ)
+    (tors : (2^n : ℕ) • cocycleProjection E c = 0)
+    {F : Type*} [Group F] [Finite F] (f : Field.absoluteGaloisGroup ℚ →* F)
+    (onto : Function.Surjective f) (P : Sylow 2 F) (D : Subgroup (Field.absoluteGaloisGroup ℚ))
+    (covers : P.toSubgroup ≤ D.map f) (U V : X E)
+    (loc : ∀ g ∈ D, c.val g = (X E).ρ g U-U)
+    (ker : ∀ g ∈ f.ker, c.val g = (X E).ρ g V-V) :
+    let S := Set.range (fun d : D => (X E).ρ d.val (U-V))
+    S.Finite ∧ S.ncard • cocycleProjection E c = 0 := by
+  classical
+  let act : MulAction D (X E) :=
+    { smul := fun d x => (X E).ρ d.val x
+      one_smul := fun x => by change (X E).ρ 1 x = x; rw [map_one]; rfl
+      mul_smul := fun d e x => by change (X E).ρ (d.val*e.val) x = _; rw [map_mul]; rfl }
+  let H := MulAction.stabilizer D (U-V)
+  let φ := f.comp D.subtype
+  have sub : φ.ker ≤ H := by
+    intro d hd
+    change (X E).ρ d.val (U-V) = U-V
+    rw [map_sub]
+    have h := (loc d.val d.property).symm.trans (ker d.val hd)
+    rw [sub_eq_iff_eq_add.mp h]; abel
+  have idx : H.index = (H.map φ).relIndex φ.range := by
+    rw [← Subgroup.index_comap,Subgroup.comap_map_eq_self sub]
+  have pos : H.index ≠ 0 := by rw [idx]; exact Subgroup.index_ne_zero_of_finite
+  have size := MulAction.index_stabilizer D (U-V)
+  change H.index = (Set.range (fun d : D => (X E).ρ d.val (U-V))).ncard at size
+  refine ⟨Set.finite_of_ncard_pos (Nat.pos_of_ne_zero (size ▸ pos)),?_⟩
+  rw [← size,idx]
+  let L := H.map D.subtype
+  have le : L ≤ D := by rintro _ ⟨d,_,rfl⟩; exact d.property
+  have kill := correction_relative_index E c n tors f onto P D L le covers U V loc ker (by
+    rintro _ ⟨d,hd,rfl⟩; exact hd)
+  simpa only [L,Subgroup.map_map,φ,MonoidHom.range_comp,Subgroup.range_subtype] using kill
+
 end DyadicDescent
 #print axioms DyadicDescent.principal_kernel_two_divisible
 #print axioms DyadicDescent.index_kills_principal_restriction
@@ -263,3 +300,4 @@ end DyadicDescent
 #print axioms DyadicDescent.sylow_correction_annihilator
 #print axioms DyadicDescent.correction_stabilizer_index
 #print axioms DyadicDescent.correction_relative_index
+#print axioms DyadicDescent.correction_orbit_annihilator
