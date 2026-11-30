@@ -1,4 +1,5 @@
 import QuarticTangents
+import Mathlib.Tactic.Abel
 namespace DyadicDescent
 
 /-- A fixed-root action multiplies by its sign. An action interchanging the
@@ -55,6 +56,25 @@ theorem split_tangent_unique_sign {F : Type*} [Field F] (g : F ≃+* F)
     rw [rt,rb]
     exact split_tangent_label_norm g b t X Y Z c sb st sX sZ sc base
 
+
+/-- Interpret the two radical signs in a two-torsion module with basis T,U.
+The action fixes T and may exchange U with U+T. -/
+theorem tangent_signs_to_twotorsion {A : Type*} [AddCommGroup A]
+    (g : A →+ A) (T U : A) (twoT : T+T=0) (twoU : U+U=0)
+    (e f i j beta : Bool) (gt : g T=T) (gu : g U=U+(if beta then T else 0)) :
+    (if xor (xor e f) (beta && j) then T else 0) + (if xor i j then U else 0) =
+    ((if e then T else 0)+(if i then U else 0)) +
+      g ((if f then T else 0)+(if j then U else 0)) := by
+  have bit (P : A) (two : P+P=0) (a b : Bool) :
+      (if xor a b then P else 0)=(if a then P else 0)+(if b then P else 0) := by
+    cases a <;> cases b <;> simp [two]
+  have gT : g (if f then T else 0)=(if f then T else 0) := by cases f <;> simp [gt]
+  have gU : g (if j then U else 0)=(if j then U else 0)+(if beta && j then T else 0) := by
+    cases j <;> simp [gu]
+  rw [bit T twoT,bit T twoT,bit U twoU,map_add,gT,gU]
+  abel
+
 end DyadicDescent
 #print axioms DyadicDescent.tangent_radical_composition
 #print axioms DyadicDescent.split_tangent_unique_sign
+#print axioms DyadicDescent.tangent_signs_to_twotorsion
