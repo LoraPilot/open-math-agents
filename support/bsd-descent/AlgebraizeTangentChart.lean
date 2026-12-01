@@ -62,6 +62,44 @@ theorem algebraic_tangent_chart_coordinates {K V : Type*} [Field K] [Field V] [C
 
 
 /-- An affine local tangent lift can be chosen with all coordinates algebraic over K. -/
+theorem algebraize_affine_tangent_chart_preserving_regular {K V : Type} [Field K] [NontriviallyNormedField V]
+    [CompleteSpace V] [CharZero V] [Algebra K V] (dense : DenseRange (algebraMap K V))
+    (a b r X Y Z c : K) (nr : r ≠ 0) (nb : b ≠ 0) (nc : c ≠ 0)
+    (ny : Y ≠ 0) (nz : Z ≠ 0) (hd : a^2-4*b ≠ 0) (base : X^2=4*b*Y^2+r*Z^2)
+    (u w s h : V) :
+    let j := algebraMap K V
+    let chart := fun U W S H : V =>
+      j r*W^2=(j r)^2*U^4-2*j a*j r*U^2+((j a)^2-4*j b) ∧
+      conicPolar (j b) (j r) (j X) (j Y) (j Z) (j r*U^2-j a) 1 W=j c*S^2 ∧
+      S*H=j Y*(j r*U^2-j a)-j X ∧
+      4*j b*H^2=2*j c*(j X*(j r*U^2-j a)-4*j b*j Y)-(j c)^2*S^2
+    chart u w s h → ∃ U W S H : V, chart U W S H ∧ (s ≠ 0 → S ≠ 0) ∧ IsAlgebraic K U ∧
+      IsAlgebraic K W ∧ IsAlgebraic K S ∧ IsAlgebraic K H := by
+  intro j chart pt
+  obtain ⟨cur,ev,cross,quad⟩ := pt
+  have choose_abscissa : ∃ U W S H : V, chart U W S H ∧ (s ≠ 0 → S ≠ 0) ∧ IsAlgebraic K U := by
+    by_cases exc : w=0 ∨ s=0
+    · refine ⟨u,w,s,h,⟨cur,ev,cross,quad⟩,id,exceptional_abscissa_algebraic a b r X Y u hd nr ny ?_⟩
+      rcases exc with hw|hs
+      · exact Or.inl (by simpa [hw] using cur.symm)
+      · exact Or.inr (sub_eq_zero.mp (by simpa [hs] using cross.symm))
+    · obtain ⟨nw,ns⟩ := not_or.mp exc
+      obtain ⟨q,W,S,_,nS,cq,eq⟩ := approximate_tangent_chart dense (j a) (j b) (j r)
+        (j X) (j Y) (j Z) (j c) ((map_ne_zero j).mpr nr) ((map_ne_zero j).mpr nc)
+        u w s nw ns cur ev
+      have qb : (j X)^2=4*j b*(j Y)^2+j r*(j Z)^2 := by
+        simpa [map_ofNat] using congrArg j base
+      obtain ⟨H,h1,h2⟩ := (tangent_lift_quadrics (j b) (j r) (j X) (j Y) (j Z)
+        (j r*(j q)^2-j a) 1 (j c) S qb ((map_ne_zero j).mpr nr) ((map_ne_zero j).mpr nz) nS).mp
+        ⟨W,by linear_combination -cq,eq⟩
+      exact ⟨j q,W,S,H,⟨cq,eq,by simpa using h1,by simpa using h2⟩,fun _ => nS,isAlgebraic_algebraMap q⟩
+  obtain ⟨U,W,S,H,chart',reg,alg⟩ := choose_abscissa
+  let k := algebraMap K (algebraicClosure K V)
+  obtain ⟨cq,eq,ch,qh⟩ := chart'
+  exact ⟨U,W,S,H,⟨cq,eq,ch,qh⟩,reg,alg,algebraic_tangent_chart_coordinates (k a) (k b) (k r)
+    (k X) (k Y) (k Z) (k c) U W S H alg ((map_ne_zero j).mpr nr)
+    ((map_ne_zero j).mpr nc) ((map_ne_zero j).mpr nb) cq eq qh⟩
+
 theorem algebraize_affine_tangent_chart {K V : Type} [Field K] [NontriviallyNormedField V]
     [CompleteSpace V] [CharZero V] [Algebra K V] (dense : DenseRange (algebraMap K V))
     (a b r X Y Z c : K) (nr : r ≠ 0) (nb : b ≠ 0) (nc : c ≠ 0)
@@ -76,29 +114,8 @@ theorem algebraize_affine_tangent_chart {K V : Type} [Field K] [NontriviallyNorm
     chart u w s h → ∃ U W S H : V, chart U W S H ∧ IsAlgebraic K U ∧
       IsAlgebraic K W ∧ IsAlgebraic K S ∧ IsAlgebraic K H := by
   intro j chart pt
-  obtain ⟨cur,ev,cross,quad⟩ := pt
-  have choose_abscissa : ∃ U W S H : V, chart U W S H ∧ IsAlgebraic K U := by
-    by_cases exc : w=0 ∨ s=0
-    · refine ⟨u,w,s,h,⟨cur,ev,cross,quad⟩,exceptional_abscissa_algebraic a b r X Y u hd nr ny ?_⟩
-      rcases exc with hw|hs
-      · exact Or.inl (by simpa [hw] using cur.symm)
-      · exact Or.inr (sub_eq_zero.mp (by simpa [hs] using cross.symm))
-    · obtain ⟨nw,ns⟩ := not_or.mp exc
-      obtain ⟨q,W,S,_,nS,cq,eq⟩ := approximate_tangent_chart dense (j a) (j b) (j r)
-        (j X) (j Y) (j Z) (j c) ((map_ne_zero j).mpr nr) ((map_ne_zero j).mpr nc)
-        u w s nw ns cur ev
-      have qb : (j X)^2=4*j b*(j Y)^2+j r*(j Z)^2 := by
-        simpa [map_ofNat] using congrArg j base
-      obtain ⟨H,h1,h2⟩ := (tangent_lift_quadrics (j b) (j r) (j X) (j Y) (j Z)
-        (j r*(j q)^2-j a) 1 (j c) S qb ((map_ne_zero j).mpr nr) ((map_ne_zero j).mpr nz) nS).mp
-        ⟨W,by linear_combination -cq,eq⟩
-      exact ⟨j q,W,S,H,⟨cq,eq,by simpa using h1,by simpa using h2⟩,isAlgebraic_algebraMap q⟩
-  obtain ⟨U,W,S,H,chart',alg⟩ := choose_abscissa
-  let k := algebraMap K (algebraicClosure K V)
-  obtain ⟨cq,eq,ch,qh⟩ := chart'
-  exact ⟨U,W,S,H,⟨cq,eq,ch,qh⟩,alg,algebraic_tangent_chart_coordinates (k a) (k b) (k r)
-    (k X) (k Y) (k Z) (k c) U W S H alg ((map_ne_zero j).mpr nr)
-    ((map_ne_zero j).mpr nc) ((map_ne_zero j).mpr nb) cq eq qh⟩
+  obtain ⟨U,W,S,H,q,_,rest⟩ := algebraize_affine_tangent_chart_preserving_regular dense a b r X Y Z c nr nb nc ny nz hd base u w s h pt
+  exact ⟨U,W,S,H,q,rest⟩
 
 end DyadicDescent
 #print axioms DyadicDescent.algebraize_affine_tangent_chart
