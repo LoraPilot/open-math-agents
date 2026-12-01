@@ -1,4 +1,5 @@
 import RestrictedShaMembership
+import RelativeCompletionPlaces
 import ShaMorphism
 
 namespace DyadicDescent
@@ -27,16 +28,16 @@ private theorem restriction_zero {H : Type} [Group H] [TopologicalSpace H] [IsTo
 
 /-- The absolute restriction followed by coefficient transport on the base-changed
 curve, with membership in its registered Sha checked at every place. -/
-noncomputable def baseChangeShaHom (E : Affine ℚ) [NumberField K]
-    (f : res (Field.absoluteGaloisGroup.map (algebraMap ℚ K)).toMonoidHom E.galoisRepresentation ⟶
+noncomputable def baseChangeShaHom {F : Type} [Field F] [NumberField F] (E : Affine F) [NumberField K] [Algebra F K]
+    (f : res (Field.absoluteGaloisGroup.map (algebraMap F K)).toMonoidHom E.galoisRepresentation ⟶
       (E.baseChange K).galoisRepresentation) :
     E.tateShafarevich →+ (E.baseChange K).tateShafarevich := by
-  let φ := Field.absoluteGaloisGroup.map (algebraMap ℚ K)
+  let φ := Field.absoluteGaloisGroup.map (algebraMap F K)
   let r := (ContinuousCohomology.map φ (X := E.galoisRepresentation) (𝟙 _) 1).hom.toAddMonoidHom
   let u := (ContinuousCohomology.map (X := res φ.toMonoidHom E.galoisRepresentation) (Y := (E.baseChange K).galoisRepresentation) (ContinuousMonoidHom.id (G K)) f 1).hom.toAddMonoidHom
   refine ((u.comp r).comp E.tateShafarevich.subtype).codRestrict _ (fun S => ?_)
   obtain ⟨z,hz⟩ := DescentPrincipal.π_one_surjective E.galoisRepresentation S.val
-  have loc :=  restricted_class_locally_trivial E K z (hz.symm ▸ S.property)
+  have loc := relative_restricted_class_locally_trivial F K E z (hz.symm ▸ S.property)
   dsimp only at loc
   rw [hz] at loc
   constructor

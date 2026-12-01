@@ -30,7 +30,8 @@ noncomputable def numberFieldCoefficientHom {F : Type} [Field F] [CharZero F] (E
   ext P
   exact h.choose_spec g P
 
-noncomputable def numberFieldShaRestriction (E : Affine ℚ) (K : Type) [Field K] [NumberField K] :
+noncomputable def numberFieldShaRestriction {F : Type} [Field F] [NumberField F] (E : Affine F)
+    (K : Type) [Field K] [NumberField K] [Algebra F K] [FiniteDimensional F K] :
     E.tateShafarevich →+ (E.baseChange K).tateShafarevich :=
   baseChangeShaHom E (numberFieldCoefficientHom E K)
 
