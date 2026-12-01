@@ -5,12 +5,12 @@ import FormalConjecturesForMathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.FieldTheory.Galois.Infinite
 
 namespace DyadicDescent
-/-- For the registered absolute Galois restriction, the range has the degree
-of the extension as its index, even for a nonnormal cubic field. -/
-theorem absolute_restriction_index {K L : Type} [Field K] [Field L] [CharZero K]
+/-- A finite extension identifies the closures compatibly with absolute restriction. -/
+theorem absolute_restriction_equiv {K L : Type} [Field K] [Field L] [CharZero K]
     [Algebra K L] [FiniteDimensional K L] :
-    (Field.absoluteGaloisGroup.map (algebraMap K L)).toMonoidHom.range.index =
-      Module.finrank K L := by
+    ∃ e : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L,
+      ∀ (g : Field.absoluteGaloisGroup L) (x : AlgebraicClosure K),
+        e ((Field.absoluteGaloisGroup.map (algebraMap K L) g).toAlgHom x) = g.toAlgHom (e x) := by
   obtain ⟨j,hj,hcomm⟩ := IsogenyFiber.restriction_embedding (algebraMap K L)
   let a : AlgebraicClosure K →ₐ[K] AlgebraicClosure L :=
     { j with commutes' := fun k => (hj k).trans (IsScalarTower.algebraMap_apply K L _ k).symm }
@@ -28,6 +28,15 @@ theorem absolute_restriction_index {K L : Type} [Field K] [Field L] [CharZero K]
       rw [hq,Polynomial.IsRoot,Polynomial.eval_map_algebraMap,hy]
     exact (IsAlgClosed.splits q).mem_range_of_isRoot (Polynomial.map_ne_zero hp) root
   let e := AlgEquiv.ofBijective a bij
+  exact ⟨e,hcomm⟩
+
+/-- For the registered absolute Galois restriction, the range has the degree
+of the extension as its index, even for a nonnormal cubic field. -/
+theorem absolute_restriction_index {K L : Type} [Field K] [Field L] [CharZero K]
+    [Algebra K L] [FiniteDimensional K L] :
+    (Field.absoluteGaloisGroup.map (algebraMap K L)).toMonoidHom.range.index =
+      Module.finrank K L := by
+  obtain ⟨e,hcomm⟩ := absolute_restriction_equiv (K := K) (L := L)
   exact restriction_range_index e _ hcomm
 end DyadicDescent
 namespace DyadicDescent
