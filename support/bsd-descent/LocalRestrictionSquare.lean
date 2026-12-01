@@ -1,3 +1,5 @@
+import LocalEmbeddingConjugacy
+import FiniteCompletionEmbedding
 import IteratedRestriction
 import Mathlib.NumberTheory.NumberField.Completion.LiesOverInstances
 import RestrictionDescent
@@ -5,28 +7,6 @@ import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.NumberTheory.RamificationInertia.Valuation
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 
-namespace DyadicDescent
-
-/-- Compare the global embeddings selected by the two paths through a
-completion tower. The same automorphism intertwines both restriction maps. -/
-theorem conjugacy_of_compatible_embeddings {K A B H : Type*}
-    [Field K] [Field A] [Field B] [Algebra K A] [Algebra K B] [Normal K A] [Group H]
-    (i j : A →ₐ[K] B) (s t : H →* (A ≃ₐ[K] A)) (u : H →* (B ≃ₐ[K] B))
-    (hs : ∀ h x, i (s h x) = u h (i x))
-    (ht : ∀ h x, j (t h x) = u h (j x)) :
-    ∃ g : A ≃ₐ[K] A, (∀ x, j (g x) = i x) ∧ ∀ h, t h * g = g * s h := by
-  letI : Algebra A B := j.toAlgebra
-  letI : IsScalarTower K A B := IsScalarTower.of_algebraMap_eq fun x => (j.commutes x).symm
-  let g := i.restrictNormal' A
-  have hg (x : A) : j (g x) = i x := i.restrictNormal_commutes A x
-  refine ⟨g,hg,fun h => ?_⟩
-  ext x
-  apply j.injective
-  change j (t h (g x)) = j (g (s h x))
-  rw [ht,hg,hg,hs]
-
-end DyadicDescent
-#print axioms DyadicDescent.conjugacy_of_compatible_embeddings
 
 namespace DyadicDescent
 
@@ -128,23 +108,6 @@ theorem restriction_square_local_zero (E : Affine ℚ) (z : cocycles E.galoisRep
 end DyadicDescent
 #print axioms DyadicDescent.restriction_square_local_zero
 
-namespace DyadicDescent
-open NumberField IsDedekindDomain HeightOneSpectrum
-
-/-- Embed the rational completion below a finite place into the
-corresponding number-field completion. -/
-theorem finite_completion_below (K : Type) [Field K] [NumberField K]
-    (w : HeightOneSpectrum (𝓞 K)) :
-    ∃ v : HeightOneSpectrum (𝓞 ℚ), Nonempty (v.adicCompletion ℚ →+* w.adicCompletion K) := by
-  let v := w.under (𝓞 ℚ)
-  letI : w.asIdeal.LiesOver v.asIdeal := ⟨rfl⟩
-  have hc := uniformContinuous_algebraMap_liesOver ℚ K v w
-  let f := UniformSpace.Completion.mapRingHom _ hc.continuous
-  exact ⟨v, ⟨((adicCompletion.equiv K w).symm.toRingHom.comp f).comp
-    (adicCompletion.equiv ℚ v).toRingHom⟩⟩
-
-end DyadicDescent
-#print axioms DyadicDescent.finite_completion_below
 namespace DyadicDescent
 open CategoryTheory ContinuousCohomology WeierstrassCurve NumberField IsDedekindDomain
 
