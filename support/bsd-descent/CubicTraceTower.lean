@@ -55,6 +55,50 @@ theorem cubic_trace_zero_bottom {A : Type*} [AddCommGroup A] (σ : A →+ A)
     exact move ((congrArg σ h).trans (period x)).symm
   · rw [← map_nsmul, ← map_nsmul, two, map_zero, map_zero]
 
+/-- Independence of the two bottom classes propagates through all coherent halves. -/
+theorem independent_tower_relation {A : Type*} [AddCommGroup A] (X Y : ℕ → A)
+    (hx : ∀ i, 2 • X (i+1) = X i) (hy : ∀ i, 2 • Y (i+1) = Y i)
+    (base : ∀ m n : ℕ, m • X 0 + n • Y 0 = 0 → 2 ∣ m ∧ 2 ∣ n)
+    (i m n : ℕ) (rel : m • X i + n • Y i = 0) : 2^(i+1) ∣ m ∧ 2^(i+1) ∣ n := by
+  induction i generalizing m n with
+  | zero => simpa using base m n rel
+  | succ i ih =>
+    have down : m • X i + n • Y i = 0 := by
+      rw [← hx i, ← hy i, smul_comm m 2, smul_comm n 2, ← smul_add, rel, smul_zero]
+    obtain ⟨hm,hn⟩ := ih m n down
+    have d : 2 ∣ 2^(i+1) := dvd_pow_self 2 (Nat.succ_ne_zero i)
+    obtain ⟨u,rfl⟩ := d.trans hm
+    obtain ⟨v,rfl⟩ := d.trans hn
+    rw [Nat.mul_comm 2 u, Nat.mul_comm 2 v, mul_smul, mul_smul, hx, hy] at rel
+    obtain ⟨hu,hv⟩ := ih u v rel
+    rw [pow_succ']
+    exact ⟨Nat.mul_dvd_mul_left 2 hu,Nat.mul_dvd_mul_left 2 hv⟩
+
+/-- A trace-zero tower and its conjugate are independent at every dyadic level. -/
+theorem cubic_trace_tower_relation {A : Type*} [AddCommGroup A] (σ : A →+ A)
+    (period : ∀ x, σ (σ (σ x)) = x) (S : ℕ → A) (nz : S 0 ≠ 0)
+    (two : 2 • S 0 = 0) (step : ∀ i, 2 • S (i+1) = S i)
+    (tr : S 0 + σ (S 0) + σ (σ (S 0)) = 0)
+    (i m n : ℕ) (rel : m • S i + n • σ (S i) = 0) :
+    2^(i+1) ∣ m ∧ 2^(i+1) ∣ n := by
+  apply independent_tower_relation S (fun j => σ (S j)) step
+    (fun j => by rw [← map_nsmul, step]) _ i m n rel
+  intro u v h
+  obtain ⟨ny,nz₂,_,_,_,ty,_⟩ := cubic_trace_zero_bottom σ period nz two tr
+  have reduce (k : ℕ) (x : A) (hx : 2 • x = 0) : k • x = (k%2) • x := by
+    conv_lhs => rw [← Nat.mod_add_div k 2, add_smul, Nat.mul_comm 2, mul_smul, hx,
+      smul_zero, add_zero]
+  rw [reduce u _ two, reduce v _ ty] at h
+  have ucase : u%2 = 0 ∨ u%2 = 1 := by omega
+  have vcase : v%2 = 0 ∨ v%2 = 1 := by omega
+  rcases ucase with hu | hu <;> rcases vcase with hv | hv <;> simp [hu,hv] at h
+  · omega
+  · exact (ny h).elim
+  · exact (nz h).elim
+  · exact (nz₂ (by simpa [h] using tr)).elim
+
 end DyadicDescent
 #print axioms DyadicDescent.cubic_trace_tower
 #print axioms DyadicDescent.cubic_trace_zero_bottom
+#print axioms DyadicDescent.independent_tower_relation
+#print axioms DyadicDescent.cubic_trace_tower_relation
