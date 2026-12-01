@@ -7,17 +7,19 @@ import BaseChangeShaHom
 namespace DyadicDescent
 open CategoryTheory TopRep WeierstrassCurve ContRepresentation
 
-theorem exists_numberField_coefficient_equiv (E : Affine ℚ) (K : Type) [Field K] [NumberField K] :
+theorem exists_numberField_coefficient_equiv {F : Type} [Field F] [CharZero F] (E : Affine F) (K : Type) [Field K] [CharZero K]
+    [Algebra F K] [FiniteDimensional F K] :
     ∃ e : E.galoisRepresentation ≃+ (E.baseChange K).galoisRepresentation, ∀ s P,
-      e (E.galoisRepresentation.ρ (Field.absoluteGaloisGroup.map (algebraMap ℚ K) s) P) =
+      e (E.galoisRepresentation.ρ (Field.absoluteGaloisGroup.map (algebraMap F K) s) P) =
         (E.baseChange K).galoisRepresentation.ρ s (e P) := by
-  obtain ⟨j,hj⟩ := absolute_restriction_equiv (K := ℚ) (L := K)
+  obtain ⟨j,hj⟩ := absolute_restriction_equiv (K := F) (L := K)
   exact restricted_geometric_points_equiv E K j hj
 
-noncomputable def numberFieldCoefficientHom (E : Affine ℚ) (K : Type) [Field K] [NumberField K] :
-    res (Field.absoluteGaloisGroup.map (algebraMap ℚ K)).toMonoidHom E.galoisRepresentation ⟶
+noncomputable def numberFieldCoefficientHom {F : Type} [Field F] [CharZero F] (E : Affine F) (K : Type) [Field K] [CharZero K]
+    [Algebra F K] [FiniteDimensional F K] :
+    res (Field.absoluteGaloisGroup.map (algebraMap F K)).toMonoidHom E.galoisRepresentation ⟶
       (E.baseChange K).galoisRepresentation := by
-  let X := res (Field.absoluteGaloisGroup.map (algebraMap ℚ K)).toMonoidHom E.galoisRepresentation
+  let X := res (Field.absoluteGaloisGroup.map (algebraMap F K)).toMonoidHom E.galoisRepresentation
   have : DiscreteTopology X := ⟨rfl⟩
   let h := exists_numberField_coefficient_equiv E K
   let cl : X →L[ℤ] (E.baseChange K).galoisRepresentation :=
