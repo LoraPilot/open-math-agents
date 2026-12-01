@@ -33,6 +33,49 @@ theorem regular_split_chart_quadrics {F : Type*} [Field F] [CharZero F] (a B r d
   field_simp [nd,ns]
   linear_combination -quartic - (r*u^2-(a-2*B))*first
 
+/-- At the contracted point the two quadrics recover the chart precisely when
+the residual squareclass is trivial. -/
+theorem exceptional_split_chart_lift_iff {F : Type*} [Field F] [CharZero F]
+    (a B r d u w h : F) (nb : B ≠ 0) (nr : r ≠ 0) (nd : d ≠ 0)
+    (chart : AffineTangentChart a (B^2) r (2*B) 1 0 (2*B*d) u w 0 h) :
+    (∃ y : F, r*u^2-(a+2*B)=d*0^2 ∧ r*u^2-(a-2*B)=r*d*y^2 ∧
+      w=d*0*y ∧ h=d*0) ↔ IsSquare (B/(r*d)) := by
+  obtain ⟨quartic,_,cross,last⟩ := chart
+  have first : r*u^2=a+2*B := by linear_combination -cross
+  have second : r*u^2-(a-2*B)=4*B := by rw [first]; ring
+  have wz : w=0 := by
+    have eq : r*w^2=0 := by linear_combination quartic + (r*u^2-a+2*B)*first
+    exact pow_eq_zero_iff (by decide : 2 ≠ 0) |>.mp ((mul_eq_zero.mp eq).resolve_left nr)
+  have hz : h=0 := by
+    have eq : 4*B^2*h^2=0 := by linear_combination last + 8*B^2*d*first
+    have hh := (mul_eq_zero.mp eq).resolve_left (mul_ne_zero (by norm_num) (pow_ne_zero _ nb))
+    exact (pow_eq_zero_iff (by decide : 2 ≠ 0)).mp hh
+  constructor
+  · rintro ⟨y,_,hy,_,_⟩
+    refine ⟨y/2,?_⟩
+    rw [second] at hy
+    field_simp [nr,nd]
+    linear_combination hy
+  · rintro ⟨z,hzsq⟩
+    have e := (div_eq_iff (mul_ne_zero nr nd)).mp hzsq
+    refine ⟨2*z,by rw [first]; ring,?_,by simp [wz],by simp [hz]⟩
+    rw [second]
+    linear_combination 4*e
+
+/-- The contracted chart point exists for every twist once its branch coordinate
+is rational. Its mere existence therefore imposes no condition on the twist. -/
+theorem split_branch_chart {F : Type*} [Field F] (a B r d u : F)
+    (branch : r*u^2=a+2*B) :
+    AffineTangentChart a (B^2) r (2*B) 1 0 (2*B*d) u 0 0 0 := by
+  refine ⟨?_,?_,?_,?_⟩
+  · linear_combination -(r*u^2-a+2*B)*branch
+  · unfold conicPolar
+    linear_combination 2*B*branch
+  · linear_combination -branch
+  · linear_combination -8*B^2*d*branch
+
 end DyadicDescent
 #print axioms DyadicDescent.split_quadrics_tangent_chart
 #print axioms DyadicDescent.regular_split_chart_quadrics
+#print axioms DyadicDescent.exceptional_split_chart_lift_iff
+#print axioms DyadicDescent.split_branch_chart
