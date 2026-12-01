@@ -18,9 +18,11 @@ theorem split_tower_character_pair {K : Type} [Field K] [NumberField K]
       (hT : (E.baseChange (AlgebraicClosure K)).Nonsingular 0 0)
       (w : cocycles E.galoisRepresentation 1),
       r ≠ 0 ∧ d ≠ 0 ∧ t^2=A r ∧ q^2=A d ∧ π _ 1 w=(descentShaHom a (B^2) hb hd (S 1)).val ∧
-      ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ w g =
+      (∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ w g =
         (if g.toAlgHom t=t then 0 else Point.some _ _ hU) +
-        (if g.toAlgHom q=q then 0 else Point.some _ _ hT) := by
+        (if g.toAlgHom q=q then 0 else Point.some _ _ hT)) ∧
+      ∃ hP p, π _ 1 p=(S 0).val ∧ ∀ g : Field.absoluteGaloisGroup K,
+        DescentPrincipal.inhom _ p g=if g.toAlgHom t=t then 0 else Point.some 0 0 hP := by
   intro A E
   obtain ⟨p,rep,hP,r,t,nr,tr,hp⟩ := descent_kernel_quadratic a (B^2) hb hd (S 0) kill
   have nt : t ≠ 0 := by rintro rfl; exact nr (by simpa using tr.symm)
@@ -62,7 +64,7 @@ theorem split_tower_character_pair {K : Type} [Field K] [NumberField K]
     ((descent_dual_after_forward a (B^2) hb hd (S 1)).trans half)
   have zero : dual (W.val-π _ 1 z)=0 := by rw [map_sub,down,proj,rep,sub_self]
   obtain ⟨v,hv,d,q,nd,hq,val⟩ := dual_h1_kernel_quadratic a (B^2) hb hd _ hT zero
-  refine ⟨r,d,t,q,hU,hT,z+v,nr,nd,tr,hq,?_,fun g => ?_⟩
+  refine ⟨r,d,t,q,hU,hT,z+v,nr,nd,tr,hq,?_,(fun g => ?_),hP,p,rep,hp⟩
   · rw [map_add,hv]; change _=W.val; abel
   · have eq : DescentPrincipal.inhom _ (z+v) g=DescentPrincipal.inhom _ z g+DescentPrincipal.inhom _ v g := by
       unfold DescentPrincipal.inhom; rw [map_add]; rfl

@@ -51,14 +51,16 @@ theorem tower_has_locally_soluble_split_twist {K : Type} [Field K] [NumberField 
       q^2=algebraMap K _ d ∧
       (∀ p : InfinitePlace K, SolubleSplitTwist p.Completion a B r d) ∧
       (∀ p : HeightOneSpectrum (𝓞 K), SolubleSplitTwist (p.adicCompletion K) a B r d) ∧
-      ∃ hU hT z, π _ 1 z=(descentShaHom a (B^2) hb hd (S 1)).val ∧
+      (∃ hU hT z, π _ 1 z=(descentShaHom a (B^2) hb hd (S 1)).val ∧
         ∀ g : Field.absoluteGaloisGroup K, DescentPrincipal.inhom _ z g =
           (if g.toAlgHom t=t then 0 else Point.some (algebraMap K _ a+2*algebraMap K _ B) 0 hU)+
-          (if g.toAlgHom q=q then 0 else Point.some 0 0 hT) := by
-  obtain ⟨r,d,t,q,hU,hT,z,nr,nd,tr,qd,rep,hz⟩ := split_tower_character_pair a B hb hd S kill half
+          (if g.toAlgHom q=q then 0 else Point.some 0 0 hT)) ∧
+      ∃ hP p, π _ 1 p=(S 0).val ∧ ∀ g : Field.absoluteGaloisGroup K,
+        DescentPrincipal.inhom _ p g=if g.toAlgHom t=t then 0 else Point.some 0 0 hP := by
+  obtain ⟨r,d,t,q,hU,hT,z,nr,nd,tr,qd,rep,hz,source⟩ := split_tower_character_pair a B hb hd S kill half
   have sha := (rep.symm ▸ (descentShaHom a (B^2) hb hd (S 1)).property)
   have nb : B ≠ 0 := fun h => hb (by simp [h])
-  refine ⟨r,d,t,q,nr,nd,tr,qd,fun p => ?_,fun p => ?_,hU,hT,z,rep,hz⟩
+  refine ⟨r,d,t,q,nr,nd,tr,qd,fun p => ?_,fun p => ?_,⟨hU,hT,z,rep,hz⟩,source⟩
   · let : CharZero p.Completion := Algebra.charZero_of_charZero K _
     exact split_twist_of_restriction a B r d nb hd nr nd t q tr qd hU hT z hz
       ((ContinuousCohomology.mem_tateShafarevich _ _ _ _).mp sha.1 p)
