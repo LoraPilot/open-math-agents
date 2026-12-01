@@ -74,8 +74,40 @@ theorem split_branch_chart {F : Type*} [Field F] (a B r d u : F)
   · linear_combination -branch
   · linear_combination -8*B^2*d*branch
 
+/-- The two opposite tangent charts cover the affine split intersection by
+regular points. Exchanging the factors changes the parameter from d to rd. -/
+theorem split_quadrics_iff_regular_charts {F : Type*} [Field F] [CharZero F]
+    (a B r d u : F) (nb : B ≠ 0) (nr : r ≠ 0) (nd : d ≠ 0) :
+    (∃ x y : F, r*u^2-(a+2*B)=d*x^2 ∧ r*u^2-(a-2*B)=r*d*y^2) ↔
+      (∃ w s h : F, s ≠ 0 ∧ AffineTangentChart a (B^2) r (2*B) 1 0 (2*B*d) u w s h) ∨
+      (∃ w s h : F, s ≠ 0 ∧ AffineTangentChart a ((-B)^2) r (2*(-B)) 1 0
+        (2*(-B)*(r*d)) u w s h) := by
+  constructor
+  · rintro ⟨x,y,hx,hy⟩
+    by_cases nx : x ≠ 0
+    · exact Or.inl ⟨_,_,_,nx,split_quadrics_tangent_chart a B r d u x y hx hy⟩
+    · have xz := Classical.not_not.mp nx
+      subst x
+      have ny : y ≠ 0 := by
+        rintro rfl
+        apply nb
+        linear_combination (hy-hx)/4
+      right
+      refine ⟨_,_,_,ny,split_quadrics_tangent_chart a (-B) r (r*d) u y 0 ?_ ?_⟩
+      · linear_combination hy
+      · linear_combination hx
+  · rintro (⟨w,s,h,ns,c⟩|⟨w,s,h,ns,c⟩)
+    · obtain ⟨hx,hy⟩ := regular_split_chart_quadrics a B r d u w s h nb nd ns c
+      exact ⟨_,_,hx,hy⟩
+    · obtain ⟨hy,hx⟩ := regular_split_chart_quadrics a (-B) r (r*d) u w s h
+        (neg_ne_zero.mpr nb) (mul_ne_zero nr nd) ns c
+      refine ⟨r*(w/(r*d*s)),s,?_,?_⟩
+      · linear_combination hx
+      · linear_combination hy
+
 end DyadicDescent
 #print axioms DyadicDescent.split_quadrics_tangent_chart
 #print axioms DyadicDescent.regular_split_chart_quadrics
 #print axioms DyadicDescent.exceptional_split_chart_lift_iff
 #print axioms DyadicDescent.split_branch_chart
+#print axioms DyadicDescent.split_quadrics_iff_regular_charts
