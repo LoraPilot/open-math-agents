@@ -105,9 +105,54 @@ theorem split_quadrics_iff_regular_charts {F : Type*} [Field F] [CharZero F]
       · linear_combination hx
       · linear_combination hy
 
+/-- For a fixed global twist, a completion can supply a point at infinity
+exactly when both squareclasses become trivial there. -/
+theorem split_quadrics_infinity_iff {F : Type*} [Field F] (r d : F) (nr : r ≠ 0) (nd : d ≠ 0) :
+    (∃ u x y : F, u ≠ 0 ∧ r*u^2=d*x^2 ∧ r*u^2=r*d*y^2) ↔
+      IsSquare r ∧ IsSquare d := by
+  constructor
+  · rintro ⟨u,x,y,nu,hx,hy⟩
+    have e : u^2=d*y^2 := by
+      apply mul_left_cancel₀ nr
+      linear_combination hy
+    have ny : y ≠ 0 := by rintro rfl; simp [nu] at e
+    constructor
+    · refine ⟨x/y,?_⟩
+      field_simp [ny]
+      apply mul_left_cancel₀ nd
+      linear_combination hx - r*e
+    · refine ⟨u/y,?_⟩
+      field_simp [ny]
+      linear_combination -e
+  · rintro ⟨⟨R,hR⟩,⟨D,hD⟩⟩
+    refine ⟨D,R,1,fun h => nd (by simp [hD,h]),?_,?_⟩ <;> rw [hR,hD] <;> ring
+
+/-- Projective solubility for a fixed twist is the union of the affine
+intersection and the squareclass test at infinity. -/
+theorem projective_split_quadrics_iff {F : Type*} [Field F] (a B r d : F)
+    (nr : r ≠ 0) (nd : d ≠ 0) :
+    (∃ u v x y : F, (u ≠ 0 ∨ v ≠ 0) ∧ r*u^2-(a+2*B)*v^2=d*x^2 ∧
+      r*u^2-(a-2*B)*v^2=r*d*y^2) ↔ (IsSquare r ∧ IsSquare d) ∨
+      ∃ u x y : F, r*u^2-(a+2*B)=d*x^2 ∧ r*u^2-(a-2*B)=r*d*y^2 := by
+  constructor
+  · rintro ⟨u,v,x,y,uv,hx,hy⟩
+    by_cases hv : v=0
+    · subst v
+      exact Or.inl ((split_quadrics_infinity_iff r d nr nd).mp
+        ⟨u,x,y,uv.resolve_right (by simp),by simpa using hx,by simpa using hy⟩)
+    · right
+      refine ⟨u/v,x/v,y/v,?_,?_⟩ <;> field_simp [hv]
+      · linear_combination hx
+      · linear_combination hy
+  · rintro (sq|⟨u,x,y,hx,hy⟩)
+    · obtain ⟨u,x,y,nu,hx,hy⟩ := (split_quadrics_infinity_iff r d nr nd).mpr sq
+      exact ⟨u,0,x,y,Or.inl nu,by simpa using hx,by simpa using hy⟩
+    · exact ⟨u,1,x,y,Or.inr one_ne_zero,by simpa using hx,by simpa using hy⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.split_quadrics_tangent_chart
 #print axioms DyadicDescent.regular_split_chart_quadrics
 #print axioms DyadicDescent.exceptional_split_chart_lift_iff
 #print axioms DyadicDescent.split_branch_chart
 #print axioms DyadicDescent.split_quadrics_iff_regular_charts
+#print axioms DyadicDescent.projective_split_quadrics_iff
