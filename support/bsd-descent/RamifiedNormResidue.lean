@@ -57,7 +57,49 @@ theorem ramified_residue_excludes_quartic {K F : Type} {Γ R : Type*} [Field K] 
   obtain ⟨x,y,eq⟩ := norm_of_soluble_ratio_quartic a b r nr sol
   exact bad (residue_square_of_ramified_norm ν ints _ x y B unit odd (eq.trans coeff.symm))
 
+/-- At a prime of odd order of b, a unit twist ratio must reduce to a square. -/
+theorem odd_coefficient_excludes_quartic {K F : Type} {Γ R : Type*} [Field K] [Field F]
+    [CharZero F] [Algebra K F] [LinearOrderedCommGroupWithZero Γ]
+    [CommRing R] [IsLocalRing R] [Algebra R F] (ν : Valuation F Γ) (ints : ν.Integers R)
+    (a b r : K) (nr : r ≠ 0) (d : R) (unit : IsUnit d)
+    (coeff : algebraMap R F d=algebraMap K F r)
+    (odd : ¬ IsSquare (ν (algebraMap K F b))) (bad : ¬ IsSquare (residue R d)) :
+    ¬ LocallySolubleQuartic F a b r := by
+  intro sol
+  let j := algebraMap K F
+  obtain ⟨x,y,eq⟩ := norm_of_soluble_ratio_quartic a b r nr sol
+  have ny : y ≠ 0 := by
+    rintro rfl
+    have sq : x^2=j b := by simpa using eq
+    exact odd ⟨ν x,by rw [←sq,map_pow,pow_two]⟩
+  apply bad (residue_square_of_ramified_norm ν ints (j b) (x/y) (1/y) d unit odd ?_)
+  rw [coeff]
+  field_simp [ny]
+  linear_combination eq
+
+/-- If b and r have the same odd order modulo two, remove a square from
+their signed ratio before testing its residue. -/
+theorem signed_ratio_excludes_quartic {K F : Type} {Γ R : Type*} [Field K] [Field F]
+    [CharZero F] [Algebra K F] [LinearOrderedCommGroupWithZero Γ]
+    [CommRing R] [IsLocalRing R] [Algebra R F] (ν : Valuation F Γ) (ints : ν.Integers R)
+    (a b r : K) (nr : r ≠ 0) (k : F) (d : R) (unit : IsUnit d)
+    (coeff : algebraMap R F d = -(algebraMap K F b)/(algebraMap K F r)*k^2)
+    (odd : ¬ IsSquare (ν (algebraMap K F r))) (bad : ¬ IsSquare (residue R d)) :
+    ¬ LocallySolubleQuartic F a b r := by
+  intro sol
+  let j := algebraMap K F
+  obtain ⟨x,y,eq⟩ := norm_of_soluble_ratio_quartic a b r nr sol
+  apply bad (residue_square_of_ramified_norm ν ints (j r) (k*y) (k*x/(j r)) d unit odd ?_)
+  rw [coeff]
+  change (k*y)^2-j r*(k*x/j r)^2= -(j b)/j r*k^2
+  field_simp [(map_ne_zero j).mpr nr]
+  linear_combination -k^2*eq
+
 end DyadicDescent
 #print axioms DyadicDescent.residue_square_of_ramified_norm
 
 #print axioms DyadicDescent.ramified_residue_excludes_quartic
+
+#print axioms DyadicDescent.odd_coefficient_excludes_quartic
+
+#print axioms DyadicDescent.signed_ratio_excludes_quartic
