@@ -54,7 +54,68 @@ theorem split_quadrics_of_radical_characters {K L : Type*} [Field K] [Field L]
   · rw [map_sub,map_mul] at hD
     linear_combination hA-hD
 
+/-- Every moved geometric witness on a split model belongs to the common
+domain of all three translation formulas. -/
+theorem moved_split_witness_coordinates {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [CharZero L] [DecidableEq L] (E : WeierstrassCurve.Affine K) (e f : K)
+    (model : E.baseChange L = descentModel (-(algebraMap K L e+algebraMap K L f))
+      (algebraMap K L e*algebraMap K L f))
+    (P : (E.baseChange L).Point) (g : L ≃ₐ[K] L)
+    (moved : WeierstrassCurve.Affine.Point.map (W' := E) g.toAlgHom P ≠ P) :
+    ∃ (x y : L) (h : (E.baseChange L).Nonsingular x y), P = .some x y h ∧
+      y ≠ 0 ∧ x ≠ 0 ∧ x ≠ algebraMap K L e ∧ x ≠ algebraMap K L f ∧
+      y^2=x*(x-algebraMap K L e)*(x-algebraMap K L f) := by
+  cases P with
+  | zero => exact False.elim (moved (map_zero _))
+  | some x y h =>
+    have onCurve := h.1
+    rw [model,model_eq] at onCurve
+    have eq : y^2=x*(x-algebraMap K L e)*(x-algebraMap K L f) := by
+      linear_combination onCurve
+    have ny : y ≠ 0 := by
+      rintro rfl
+      apply moved
+      rw [WeierstrassCurve.Affine.Point.map_some]
+      apply (WeierstrassCurve.Affine.Point.some.injEq ..).mpr
+      refine ⟨?_,map_zero _⟩
+      have roots : x=0 ∨ x=algebraMap K L e ∨ x=algebraMap K L f := by
+        simpa [mul_eq_zero,sub_eq_zero,or_assoc] using eq.symm
+      rcases roots with h0|he|hf
+      · rw [h0,map_zero]
+      · rw [he]; exact g.commutes _
+      · rw [hf]; exact g.commutes _
+    have prod := eq.symm.trans_ne (pow_ne_zero 2 ny)
+    exact ⟨x,y,h,rfl,ny,left_ne_zero_of_mul (left_ne_zero_of_mul prod),
+      sub_ne_zero.mp (right_ne_zero_of_mul (left_ne_zero_of_mul prod)),
+      sub_ne_zero.mp (right_ne_zero_of_mul prod),eq⟩
+
+open WeierstrassCurve Affine in
+/-- The rational substitutions in the sign calculation are the coordinates
+of addition by the registered geometric point (i,0). -/
+theorem split_root_translation_coordinates {F : Type*} [Field F] [DecidableEq F]
+    (W : Affine F) (i j k x y X Y : F) (h1 : W.a₁=0) (h2 : W.a₂= -(i+j+k))
+    (h3 : W.a₃=0) (nx : x ≠ i) (curve : y^2=(x-i)*(x-j)*(x-k))
+    (hT : W.Nonsingular i 0) (hP : W.Nonsingular x y) (hQ : W.Nonsingular X Y)
+    (add : Point.some i 0 hT+Point.some x y hP=Point.some X Y hQ) :
+    X=i+(i-j)*(i-k)/(x-i) ∧ Y= -((i-j)*(i-k))*y/(x-i)^2 := by
+  have slope : W.slope i x 0 y=y/(x-i) := by
+    rw [slope_of_X_ne nx.symm]
+    field_simp [sub_ne_zero.mpr nx,sub_ne_zero.mpr nx.symm]; ring
+  have ax : W.addX i x (y/(x-i))=i+(i-j)*(i-k)/(x-i) := by
+    unfold addX
+    rw [h1,h2]
+    field_simp [sub_ne_zero.mpr nx]
+    linear_combination curve
+  rw [Point.add_of_X_ne nx.symm,Point.some.injEq] at add
+  obtain ⟨ex,ey⟩ := add
+  constructor
+  · exact ex.symm.trans (slope ▸ ax)
+  · rw [←ey,slope,addY,negY,negAddY,ax,h1,h3]
+    field_simp [sub_ne_zero.mpr nx]; ring
+
 end DyadicDescent
 #print axioms DyadicDescent.duplication_radical_square
 #print axioms DyadicDescent.duplication_radical_translate
 #print axioms DyadicDescent.split_quadrics_of_radical_characters
+#print axioms DyadicDescent.moved_split_witness_coordinates
+#print axioms DyadicDescent.split_root_translation_coordinates
