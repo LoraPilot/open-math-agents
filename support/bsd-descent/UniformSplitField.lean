@@ -1,0 +1,43 @@
+import FiniteSplitPairs
+
+/-! One finite extension splits both labels of every locally soluble pair on the model. -/
+namespace DyadicDescent
+open IsDedekindDomain NumberField
+open scoped Classical
+
+theorem uniform_split_twist_field {K : Type} [Field K] [NumberField K]
+    (a B : K) (nb : B ≠ 0) (hd : a^2-4*B^2 ≠ 0) :
+    ∃ L : IntermediateField K (AlgebraicClosure K), FiniteDimensional K L ∧
+      ∀ r d : Kˣ, (∀ p : HeightOneSpectrum (𝓞 K), SolubleSplitTwist (p.adicCompletion K) a B r d) →
+      IsSquare (algebraMap K L (r : K)) ∧ IsSquare (algebraMap K L (d : K)) := by
+  classical
+  let Q := Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range
+  let S : Set (Q × Q) := {q | ∃ r d : Kˣ, (QuotientGroup.mk r,QuotientGroup.mk d)=q ∧
+    ∀ p : HeightOneSpectrum (𝓞 K), SolubleSplitTwist (p.adicCompletion K) a B r d}
+  let : Finite S := (finite_locally_soluble_split_pairs a B nb hd).to_subtype
+  let root (q : Q) := (IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (q.out : K)) two_pos).choose
+  have spec (q : Q) : (root q)^2=algebraMap K _ (q.out : K) :=
+    (IsAlgClosed.exists_pow_nat_eq _ two_pos).choose_spec
+  let A := Set.range (fun p : S => root p.val.1) ∪ Set.range (fun p : S => root p.val.2)
+  let : Finite A := ((Set.finite_range _).union (Set.finite_range _)).to_subtype
+  let L := IntermediateField.adjoin K A
+  refine ⟨L,IntermediateField.finiteDimensional_adjoin (fun x _ => Algebra.IsIntegral.isIntegral x),?_⟩
+  have lift (u : Kˣ) (q : Q) (eq : QuotientGroup.mk u=q) (mem : root q ∈ A) :
+      IsSquare (algebraMap K L (u : K)) := by
+    have same : QuotientGroup.mk u=(QuotientGroup.mk q.out : Q) := eq.trans (Quotient.out_eq q).symm
+    obtain ⟨k,hk⟩ := QuotientGroup.eq_iff_div_mem.mp same
+    have ratio := congrArg Units.val hk
+    change ((k^2 : Kˣ) : K)=(u / q.out : Kˣ) at ratio
+    rw [Units.val_pow_eq_pow_val,Units.val_div_eq_div_val] at ratio
+    let R : L := ⟨root q,IntermediateField.subset_adjoin K A mem⟩
+    refine ⟨algebraMap K L (k : K)*R,Subtype.ext ?_⟩
+    change algebraMap K (AlgebraicClosure K) (u : K)=
+      (algebraMap K _ (k : K)*root q)*(algebraMap K _ (k : K)*root q)
+    rw [←(eq_div_iff q.out.ne_zero).mp ratio,map_mul,map_pow,←spec]
+    ring
+  intro r d sol
+  let p : S := ⟨(QuotientGroup.mk r,QuotientGroup.mk d),r,d,rfl,sol⟩
+  exact ⟨lift r p.val.1 rfl (Or.inl ⟨p,rfl⟩),lift d p.val.2 rfl (Or.inr ⟨p,rfl⟩)⟩
+
+end DyadicDescent
+#print axioms DyadicDescent.uniform_split_twist_field
