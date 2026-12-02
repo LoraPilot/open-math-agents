@@ -210,6 +210,33 @@ theorem seven_integer_prime {L : Type} [Field L] [NumberField L] (B : PowerBasis
   rw [Ideal.span_singleton_pow,ram,← Ideal.span_singleton_mul_span_singleton,
     Ideal.span_singleton_eq_top.mpr (unit.pow 2),Ideal.mul_top,Ideal.span_singleton_neg]
 
+open scoped NumberField in
+theorem seven_power_basis_abs_discr {L : Type} [Field L] [NumberField L] (B : PowerBasis ℚ L)
+    (T : 𝓞 L) (root : (T:L)^3+(T:L)^2-2*(T:L)-1 = 0) (gen : B.gen = (T:L)-2) :
+    |Algebra.discr ℚ B.basis| = 49 := by
+  have eq := shifted_minpoly B _ root gen
+  have hint : IsIntegral ℤ B.gen := ⟨f,mon,by rw [eq]; exact minpoly.aeval _ _⟩
+  have mq := minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint
+  rw [← eq] at mq
+  have dim : B.dim = 3 := by
+    rw [← B.natDegree_minpoly,mq,natDegree_map_eq_of_injective (IsFractionRing.injective ℤ ℚ),deg]
+  have N : Algebra.norm ℚ B.gen = -7 := by
+    rw [Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly B,dim,mq,coeff_map]
+    norm_num [f,coeff_add,coeff_C_mul,coeff_X_pow,coeff_X,coeff_C]
+  let U : 𝓞 L := 1+4*T+2*T^2
+  have hr : T^3+T^2-2*T-1 = 0 := by apply Subtype.ext; exact root
+  have inv : U*(-3+2*T^2) = 1 := by dsimp [U]; linear_combination (4*T+4)*hr
+  have unit : IsUnit U := ⟨⟨_,_,inv,(mul_comm _ _).trans inv⟩,rfl⟩
+  have normU : |Algebra.norm ℚ (U:L)| = 1 := by
+    rw [← Algebra.coe_norm_int]
+    rcases Int.isUnit_iff.mp (unit.map (Algebra.norm ℤ)) with h|h <;> rw [h] <;> norm_num
+  have fac : aeval B.gen (minpoly ℚ B.gen).derivative = (U:L)*B.gen^2 := by
+    rw [mq]
+    simp [f,gen,U,derivative_add,derivative_mul,derivative_pow,map_ofNat]
+    linear_combination (6-2*(T:L))*root
+  rw [Algebra.discr_powerBasis_eq_norm ℚ B,B.finrank,dim,fac,map_mul,map_pow,N,abs_mul,abs_mul,normU]
+  norm_num
+
 end DyadicDescent
 #print axioms DyadicDescent.seven_integer_prime
 #print axioms DyadicDescent.seven_completed_integers_reduction
@@ -217,3 +244,5 @@ end DyadicDescent
 #print axioms DyadicDescent.seven_order_saturated
 
 #print axioms DyadicDescent.seven_real_embeddings
+
+#print axioms DyadicDescent.seven_power_basis_abs_discr
