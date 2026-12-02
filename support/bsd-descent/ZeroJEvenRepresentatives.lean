@@ -31,7 +31,7 @@ private theorem missing_even_point (h : ℤ) (hh : h = 1 ∨ h = -3) :
   rcases chart with rfl | rfl <;> rw [map_one] at red
   all_goals rcases hh with rfl | rfl <;> norm_num at red
   all_goals revert red; generalize q W = z; first | generalize q U = x | generalize q V = x
-  all_goals first | revert z x; decide | revert z; generalize q V = x; revert x; decide
+  all_goals revert z x; decide
 
 theorem zero_j_even_representatives_sha_two (c : ℤ)
     (hc : c = 2 ∨ c = -2 ∨ c = 6 ∨ c = -6)
