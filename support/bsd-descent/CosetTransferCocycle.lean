@@ -1,6 +1,7 @@
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Action.End
+import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Tactic
 
 namespace DyadicDescent
@@ -60,6 +61,22 @@ theorem coset_transfer_change {G A : Type*} [Group G] [AddCommGroup A] [DistribM
   exact congrArg (g • Q - ·) (Equiv.sum_comp (MulAction.toPerm g : Equiv.Perm (G ⧸ H))
     (fun q => q.out • P))
 
+/-- Transfer along an open subgroup of finite index preserves continuity. -/
+theorem continuous_cosetTransfer {G A : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [AddCommGroup A] [TopologicalSpace A] [ContinuousAdd A]
+    [DistribMulAction G A] [ContinuousSMul G A] (H : Subgroup G) [Fintype (G ⧸ H)]
+    (ho : IsOpen (H : Set G)) {c : H → A} (hc : Continuous c) :
+    Continuous (cosetTransfer H c) := by
+  let : DiscreteTopology (G ⧸ H) := QuotientGroup.discreteTopology ho
+  have section_cont : Continuous (fun q : G ⧸ H => q.out) := continuous_of_discreteTopology
+  apply continuous_finsetSum
+  intro q _
+  have rep : Continuous (fun g : G => (g • q).out) := section_cont.comp (continuous_id.smul (continuous_const (y := q)))
+  have factor : Continuous (fun g : G => transferFactor H g q) :=
+    (rep.inv.mul (continuous_id.mul continuous_const)).subtype_mk _
+  exact rep.smul (hc.comp factor)
+
 end DyadicDescent
 #print axioms DyadicDescent.coset_transfer_cocycle
 #print axioms DyadicDescent.coset_transfer_change
+#print axioms DyadicDescent.continuous_cosetTransfer
