@@ -41,6 +41,38 @@ private theorem shifted_minpoly {L : Type*} [Field L] [Algebra ℚ L] (B : Power
     (associated_one_iff_isUnit.mpr ((irr.isUnit_or_isUnit hq).resolve_left (minpoly.not_isUnit ℤ B.gen)))
   exact eq_of_monic_of_associated mon (minpoly.monic hint) (by simpa [← hq] using assoc)
 
+/-- The generator admits one real embedding in each of the three sign intervals. -/
+theorem seven_real_embeddings {L : Type*} [Field L] [Algebra ℚ L] (B : PowerBasis ℚ L)
+    (t : L) (root : t^3+t^2-2*t-1 = 0) (gen : B.gen = t-2) :
+    ∃ lo mid hi : L →ₐ[ℚ] ℝ, lo t < -1 ∧ -1 < mid t ∧ mid t < 0 ∧ 0 < hi t := by
+  let : CharZero L := Algebra.charZero_of_charZero ℚ L
+  have eq := shifted_minpoly B t root gen
+  have hint : IsIntegral ℤ B.gen := ⟨f,mon,by rw [eq]; exact minpoly.aeval _ _⟩
+  have mq := minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint
+  rw [← eq] at mq
+  let P := fun x : ℝ => x^3+x^2-2*x-1
+  have cont : Continuous P := by dsimp [P]; fun_prop
+  have embed (x : ℝ) (hx : P x = 0) : ∃ e : L →ₐ[ℚ] ℝ, e t = x := by
+    have rel : aeval (x-2) (minpoly ℚ B.gen) = 0 := by
+      rw [mq]
+      simp [f,map_ofNat]
+      dsimp [P] at hx
+      linear_combination hx
+    refine ⟨B.lift _ rel,?_⟩
+    have h := B.lift_gen _ rel
+    rw [gen,map_sub,map_ofNat] at h
+    linarith
+  obtain ⟨x,hx,zx⟩ := intermediate_value_Ioo (a := (-2:ℝ)) (b := -1) (by norm_num)
+    cont.continuousOn (show 0 ∈ Set.Ioo (P (-2)) (P (-1)) by norm_num [P])
+  obtain ⟨y,hy,zy⟩ := intermediate_value_Ioo' (a := (-1:ℝ)) (b := 0) (by norm_num)
+    cont.continuousOn (show 0 ∈ Set.Ioo (P 0) (P (-1)) by norm_num [P])
+  obtain ⟨w,hw,zw⟩ := intermediate_value_Ioo (a := (1:ℝ)) (b := 2) (by norm_num)
+    cont.continuousOn (show 0 ∈ Set.Ioo (P 1) (P 2) by norm_num [P])
+  obtain ⟨lo,hl⟩ := embed x zx
+  obtain ⟨mid,hm⟩ := embed y zy
+  obtain ⟨hi,hh⟩ := embed w zw
+  exact ⟨lo,mid,hi,hl ▸ hx.2,hm ▸ hy.1,hm ▸ hy.2,hh ▸ lt_trans zero_lt_one hw.1⟩
+
 theorem seven_order_saturated {L : Type*} [Field L] [Algebra ℚ L] (B : PowerBasis ℚ L)
     (t : L) (root : t^3+t^2-2*t-1 = 0) (gen : B.gen = t-2)
     (z : L) (integral : IsIntegral ℤ z) (n : ℕ)
@@ -183,3 +215,5 @@ end DyadicDescent
 #print axioms DyadicDescent.seven_completed_integers_reduction
 #print axioms DyadicDescent.seven_integral_mem_order
 #print axioms DyadicDescent.seven_order_saturated
+
+#print axioms DyadicDescent.seven_real_embeddings
