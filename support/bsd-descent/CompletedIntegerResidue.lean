@@ -47,5 +47,25 @@ theorem completed_integer_residue {R K : Type*} [CommRing R] [IsDedekindDomain R
   rw [← he,e.symm_apply_apply]
   rfl
 
+/-- Completion preserves the residue field, including its cardinality. -/
+theorem completed_residue_equiv {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R) :
+    Nonempty (IsLocalRing.ResidueField (v.adicCompletionIntegers K) ≃+* R ⧸ v.asIdeal) := by
+  classical
+  obtain ⟨p,hp⟩ := completed_integer_residue (K := K) v 1
+  let t := Ideal.quotEquivOfEq (pow_one v.asIdeal)
+  let q := t.toRingHom.comp p
+  have onto : Function.Surjective q := by
+    intro x
+    obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective x
+    refine ⟨algebraMap R _ a,?_⟩
+    change t (p _) = _
+    rw [hp]
+    rfl
+  let _ := Ideal.Quotient.field v.asIdeal
+  let e := Ideal.quotEquivOfEq (IsLocalRing.ker_eq_maximalIdeal q onto).symm
+  exact ⟨e.trans (RingHom.quotientKerEquivOfSurjective onto)⟩
+
 end DyadicDescent
+#print axioms DyadicDescent.completed_residue_equiv
 #print axioms DyadicDescent.completed_integer_residue
