@@ -79,10 +79,10 @@ theorem sha_layers_of_registered_selmer_count (E : Affine ℚ) [E.IsElliptic] (b
   obtain ⟨c,hc,rfl⟩ := projection_dyadic_surjective E 1 x (by simpa using hx)
   exact ⟨QuotientAddGroup.mk (⟨c,by simpa using hc⟩ : Z E),rfl⟩
 
-theorem exists_kummer_representative (E : Affine ℚ) (P : X E)
-    (fixed : ∀ g, (X E).ρ g (2 • P) = 2 • P) :
-    ∃ a : Z E, (∀ g, a.val.val g = (X E).ρ g P - P) ∧
-      selmerTwoToSha E (QuotientAddGroup.mk a) = 0 := by
+theorem exists_kummer_representative_at (E : Affine ℚ) (m : ℕ) (P : X E)
+    (fixed : ∀ g, (X E).ρ g (m • P) = m • P) :
+    ∃ a : ZAt E m, (∀ g, a.val.val g = (X E).ρ g P - P) ∧
+      selmerAtToSha E m (QuotientAddGroup.mk a) = 0 := by
   obtain ⟨w,hw,hg⟩ := IsogenyFiber.subtract_principal E (0 : cocycles (X E) 1) (-P)
   rw [map_zero] at hw
   let c : selmerCocycles E := ⟨DescentPrincipal.inhom _ w,
@@ -93,19 +93,24 @@ theorem exists_kummer_representative (E : Affine ℚ) (P : X E)
     have h0 : DescentPrincipal.inhom (X E) 0 g = 0 := by
       unfold DescentPrincipal.inhom; rw [map_zero]; rfl
     rw [h0]; abel
-  have tors : 2 • c = 0 := by
+  have tors : m • c = 0 := by
     apply Subtype.ext; funext g
-    change 2 • c.val g = 0
+    change m • c.val g = 0
     rw [val,nsmul_sub,← map_nsmul,fixed,sub_self]
   exact ⟨⟨c,tors⟩,val,Subtype.ext ((projection_spec E c w rfl).trans hw)⟩
 
-/-- Two Kummer representatives agree precisely when their doubled points
-differ by twice a Galois-fixed point. -/
-theorem kummer_classes_equal_iff (E : Affine ℚ) (a b : Z E) (P Q : X E)
+theorem exists_kummer_representative (E : Affine ℚ) (P : X E)
+    (fixed : ∀ g, (X E).ρ g (2 • P) = 2 • P) :
+    ∃ a : Z E, (∀ g, a.val.val g = (X E).ρ g P - P) ∧
+      selmerTwoToSha E (QuotientAddGroup.mk a) = 0 :=
+  exists_kummer_representative_at E 2 P fixed
+
+/-- At level m, representatives agree when their multiples differ by m times a fixed point. -/
+theorem kummer_classes_equal_at_iff (E : Affine ℚ) (m : ℕ) (a b : ZAt E m) (P Q : X E)
     (ha : ∀ g, a.val.val g = (X E).ρ g P - P)
     (hb : ∀ g, b.val.val g = (X E).ρ g Q - Q) :
-    (QuotientAddGroup.mk a : SelmerTwo E) = QuotientAddGroup.mk b ↔
-      ∃ R : X E, (∀ g, (X E).ρ g R = R) ∧ 2 • R = 2 • (P-Q) := by
+    (QuotientAddGroup.mk a : SelmerAt E m) = QuotientAddGroup.mk b ↔
+      ∃ R : X E, (∀ g, (X E).ρ g R = R) ∧ m • R = m • (P-Q) := by
   rw [QuotientAddGroup.eq_iff_sub_mem]
   constructor
   · rintro ⟨T,ht,h⟩
@@ -121,6 +126,13 @@ theorem kummer_classes_equal_iff (E : Affine ℚ) (a b : Z E) (P Q : X E)
     change a.val.val g - b.val.val g = _
     rw [ha,hb,map_sub,map_sub,hr]
     abel
+
+theorem kummer_classes_equal_iff (E : Affine ℚ) (a b : Z E) (P Q : X E)
+    (ha : ∀ g, a.val.val g = (X E).ρ g P - P)
+    (hb : ∀ g, b.val.val g = (X E).ρ g Q - Q) :
+    (QuotientAddGroup.mk a : SelmerTwo E) = QuotientAddGroup.mk b ↔
+      ∃ R : X E, (∀ g, (X E).ρ g R = R) ∧ 2 • R = 2 • (P-Q) :=
+  kummer_classes_equal_at_iff E 2 a b P Q ha hb
 
 theorem sha_layers_of_distinct_rational_cosets (E : Affine ℚ) [E.IsElliptic] (b : ℕ)
     (size : Nat.card (SelmerTwo E) ≤ b) (P : Fin b → X E)
