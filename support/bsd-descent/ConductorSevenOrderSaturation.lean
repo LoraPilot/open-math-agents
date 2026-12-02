@@ -1,6 +1,9 @@
 import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
 import Mathlib.RingTheory.Discriminant
 import Mathlib.RingTheory.AdicCompletion.Algebra
+import Mathlib.NumberTheory.NumberField.Norm
+import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import ConductorSevenQuarticSupport
 import Mathlib.Tactic
 
 /-! The conductor-seven cubic order has no integral overorder of seven-power index. -/
@@ -144,7 +147,39 @@ theorem seven_completed_integers_reduction {L : Type*} [Field L] [Algebra ℚ L]
   rw [map_sub,map_ofNat] at gt
   linear_combination gt
 
+open scoped NumberField in
+theorem seven_integer_prime {L : Type} [Field L] [NumberField L] (B : PowerBasis ℚ L)
+    (T : 𝓞 L) (root : (T:L)^3+(T:L)^2-2*(T:L)-1 = 0) (gen : B.gen = (T:L)-2) :
+    let J : Ideal (𝓞 L) := Ideal.span {T-2}
+    Ideal.absNorm J = 7 ∧ J.IsPrime ∧ J^3 = Ideal.span {(7 : 𝓞 L)} := by
+  intro J
+  have eq := shifted_minpoly B _ root gen
+  have hint : IsIntegral ℤ B.gen := ⟨f,mon,by rw [eq]; exact minpoly.aeval _ _⟩
+  have mq := minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint
+  rw [← eq] at mq
+  have dim : B.dim = 3 := by
+    rw [← B.natDegree_minpoly,mq,natDegree_map_eq_of_injective (IsFractionRing.injective ℤ ℚ),deg]
+  have N : Algebra.norm ℚ B.gen = -7 := by
+    rw [Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly B,dim,mq,coeff_map]
+    norm_num [f,coeff_add,coeff_C_mul,coeff_X_pow,coeff_X,coeff_C]
+  have Ni : Algebra.norm ℤ (T-2) = -7 := by
+    apply Int.cast_injective (α := ℚ)
+    rw [Algebra.coe_norm_int]
+    simpa [gen,map_ofNat] using N
+  have absN : Ideal.absNorm J = 7 := by
+    change Ideal.absNorm (Ideal.span {T-2}) = 7
+    rw [Ideal.absNorm_span_singleton,Ni]; decide
+  refine ⟨absN,Ideal.isPrime_of_irreducible_absNorm (by rw [absN,Nat.irreducible_iff_prime]; decide),?_⟩
+  have hr : T^3+T^2-2*T-1 = 0 := by
+    apply Subtype.ext
+    exact root
+  obtain ⟨unit,ram⟩ := seven_cubic_ramification T hr
+  change (Ideal.span {T-2})^3 = _
+  rw [Ideal.span_singleton_pow,ram,← Ideal.span_singleton_mul_span_singleton,
+    Ideal.span_singleton_eq_top.mpr (unit.pow 2),Ideal.mul_top,Ideal.span_singleton_neg]
+
 end DyadicDescent
+#print axioms DyadicDescent.seven_integer_prime
 #print axioms DyadicDescent.seven_completed_integers_reduction
 #print axioms DyadicDescent.seven_integral_mem_order
 #print axioms DyadicDescent.seven_order_saturated
