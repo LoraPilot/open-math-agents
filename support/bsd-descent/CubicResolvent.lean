@@ -1,4 +1,5 @@
 import CubicNormalCore
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-! The sign character of the cubic coset action cuts out the quadratic resolvent. -/
@@ -36,5 +37,26 @@ theorem cubic_resolvent_subgroup {G : Type*} [Group G] (H : Subgroup G)
   have mul := Subgroup.relIndex_mul_index sub
   rw [di,core] at mul
   exact ⟨D,inferInstance,sub,di,by omega⟩
+
+/-- A sextic Galois field containing a nonnormal cubic is cyclic cubic over
+its quadratic resolvent. -/
+theorem sextic_cyclic_over_resolvent {F M : Type*} [Field F] [Field M]
+    [Algebra F M] [FiniteDimensional F M] [IsGalois F M]
+    (L : IntermediateField F M) (hc : Module.finrank F L = 3)
+    (hn : ¬ L.fixingSubgroup.Normal) (hs : Module.finrank F M = 6) :
+    ∃ Q : IntermediateField F M, Module.finrank F Q = 2 ∧
+      Module.finrank Q M = 3 ∧ IsGalois Q M ∧ IsCyclic (M ≃ₐ[Q] M) := by
+  rw [IntermediateField.finrank_eq_fixingSubgroup_index] at hc
+  obtain ⟨D, _, _, di, _⟩ := cubic_resolvent_subgroup _ hc hn
+  let Q := IntermediateField.fixedField D
+  have two : Module.finrank F Q = 2 := by
+    rw [IntermediateField.finrank_eq_fixingSubgroup_index,
+      IntermediateField.fixingSubgroup_fixedField]
+    exact di
+  have mul := Module.finrank_mul_finrank F Q M
+  rw [two, hs] at mul
+  have three : Module.finrank Q M = 3 := by omega
+  exact ⟨Q, two, three, inferInstance,
+    isCyclic_of_prime_card ((IsGalois.card_aut_eq_finrank Q M).trans three)⟩
 
 end BSDDescent
