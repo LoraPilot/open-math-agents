@@ -6,18 +6,19 @@ import Mathlib.FieldTheory.Galois.Profinite
 kernel is divisible by two, including on each successive torsion layer. -/
 
 namespace DyadicDescent
+variable {K : Type} [Field K] [NumberField K]
 open ContinuousCohomology WeierstrassCurve
 open scoped Classical
-private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
+private noncomputable abbrev X (E : Affine K) := E.galoisRepresentation
 
-private theorem inhom_injective (E : Affine ℚ) : Function.Injective (DescentPrincipal.inhom (X E)) := by
+private theorem inhom_injective (E : Affine K) : Function.Injective (DescentPrincipal.inhom (X E)) := by
   intro z w h
   apply DescentPrincipal.iCycles_injective
   apply Subtype.ext
   ext g k
   rw [DescentPrincipal.cochain_eq,DescentPrincipal.cochain_eq,h]
 
-noncomputable def cocycleProjection (E : Affine ℚ) : selmerCocycles E →+ E.tateShafarevich := by
+noncomputable def cocycleProjection (E : Affine K) : selmerCocycles E →+ E.tateShafarevich := by
   let z (c : selmerCocycles E) := ((mem_selmerCocycles E _).mp c.property).choose
   have rep (c : selmerCocycles E) := ((mem_selmerCocycles E _).mp c.property).choose_spec
   refine { toFun := fun c => ⟨π _ 1 (z c),(rep c).1⟩
@@ -40,12 +41,12 @@ noncomputable def cocycleProjection (E : Affine ℚ) : selmerCocycles E →+ E.t
     rw [← (rep a).2,← (rep b).2]
     unfold DescentPrincipal.inhom; rw [map_add]; rfl
 
-theorem projection_spec (E : Affine ℚ) (c : selmerCocycles E) (z : cocycles (X E) 1)
+theorem projection_spec (E : Affine K) (c : selmerCocycles E) (z : cocycles (X E) 1)
     (h : DescentPrincipal.inhom _ z = c.val) : (cocycleProjection E c).val = π _ 1 z := by
   let ex := (mem_selmerCocycles E c.val).mp c.property
   exact congrArg (π (X E) 1).hom (inhom_injective E (ex.choose_spec.2.trans h.symm))
 
-theorem projection_dyadic_surjective (E : Affine ℚ) [E.IsElliptic] (m : ℕ)
+theorem projection_dyadic_surjective (E : Affine K) [E.IsElliptic] (m : ℕ)
     (s : E.tateShafarevich) (hs : (2^m : ℕ) • s = 0) :
     ∃ c : selmerCocycles E, (2^m : ℕ) • c = 0 ∧ cocycleProjection E c = s := by
   obtain ⟨z,rep,tors⟩ := dyadic_representative E s m hs

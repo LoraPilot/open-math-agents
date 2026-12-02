@@ -21,9 +21,10 @@ end TowerSplitting
 #print axioms TowerSplitting.selmer_size_divisibility
 
 namespace DyadicDescent
+variable {K : Type} [Field K] [NumberField K]
 open WeierstrassCurve
 
-theorem rational_tower_selmer_index (E : Affine ℚ) [E.IsElliptic]
+theorem rational_tower_selmer_index (E : Affine K) [E.IsElliptic]
     (x : ℕ → E.tateShafarevich) (nz : x 0 ≠ 0) (two : 2 • x 0 = 0)
     (half : ∀ i, 2 • x (i+1) = x i) (n : ℕ) [Finite (SelmerAt E (2^(n+1)))] :
     Nat.card (selmerAtToSha E (2^(n+1))).ker * 2^(n+1) ∣ Nat.card (SelmerAt E (2^(n+1))) := by

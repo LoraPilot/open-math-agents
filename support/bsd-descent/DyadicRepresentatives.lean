@@ -4,15 +4,16 @@ import FiniteSelmerCocycles
 
 namespace DyadicDescent
 open WeierstrassCurve ContinuousCohomology
+variable {K : Type} [Field K] [NumberField K]
 open scoped Classical
-private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
+private noncomputable abbrev X (E : Affine K) := E.galoisRepresentation
 
-theorem inhom_multiple (E : Affine ℚ) (z : cocycles (X E) 1) (m : ℕ) (g) :
+theorem inhom_multiple (E : Affine K) (z : cocycles (X E) 1) (m : ℕ) (g) :
     DescentPrincipal.inhom _ (m • z) g = m • DescentPrincipal.inhom _ z g := by
   unfold DescentPrincipal.inhom
   rw [map_nsmul]; rfl
 
-theorem dyadic_representative (E : Affine ℚ) [E.IsElliptic] (s : E.tateShafarevich) (n : ℕ)
+theorem dyadic_representative (E : Affine K) [E.IsElliptic] (s : E.tateShafarevich) (n : ℕ)
     (hs : (2^n : ℕ) • s = 0) :
     ∃ z : cocycles (X E) 1, π _ 1 z = s.val ∧ (2^n : ℕ) • z = 0 := by
   have div (k : ℕ) (P : X E) : ∃ Q : X E, (2^k : ℕ) • Q = P := by

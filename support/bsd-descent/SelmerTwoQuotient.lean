@@ -5,13 +5,14 @@ import SelmerRankCertificate
 coboundaries of geometric two-torsion points. -/
 
 namespace DyadicDescent
+variable {K : Type} [Field K] [NumberField K]
 open WeierstrassCurve ContinuousCohomology
-private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
+private noncomputable abbrev X (E : Affine K) := E.galoisRepresentation
 
-private noncomputable abbrev ZAt (E : Affine ℚ) (m : ℕ) :=
+private noncomputable abbrev ZAt (E : Affine K) (m : ℕ) :=
   (nsmulAddMonoidHom (α := selmerCocycles E) m).ker
 
-private def boundariesAt (E : Affine ℚ) (m : ℕ) : AddSubgroup (ZAt E m) where
+private def boundariesAt (E : Affine K) (m : ℕ) : AddSubgroup (ZAt E m) where
   carrier := {c | ∃ T : X E, m • T = 0 ∧ ∀ g, c.val.val g = (X E).ρ g T - T}
   zero_mem' := ⟨0,by simp,fun g => by simp⟩
   add_mem' := by
@@ -25,9 +26,9 @@ private def boundariesAt (E : Affine ℚ) (m : ℕ) : AddSubgroup (ZAt E m) wher
     change -a.val.val g = _
     rw [ha,map_neg]; abel
 
-noncomputable abbrev SelmerAt (E : Affine ℚ) (m : ℕ) := ZAt E m ⧸ boundariesAt E m
+noncomputable abbrev SelmerAt (E : Affine K) (m : ℕ) := ZAt E m ⧸ boundariesAt E m
 
-noncomputable def selmerAtToSha (E : Affine ℚ) (m : ℕ) : SelmerAt E m →+ E.tateShafarevich :=
+noncomputable def selmerAtToSha (E : Affine K) (m : ℕ) : SelmerAt E m →+ E.tateShafarevich :=
   QuotientAddGroup.lift (boundariesAt E m) ((cocycleProjection E).comp (ZAt E m).subtype) (by
     rintro c ⟨T,_,eq⟩
     obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp c.val.property
@@ -56,7 +57,7 @@ theorem selmer_double_to_sha (E : Affine ℚ) (m : ℕ) (s : SelmerAt E (m*2)) :
   induction s using QuotientAddGroup.induction_on with
   | _ c => exact map_nsmul (cocycleProjection E) 2 c.val
 
-theorem selmer_dyadic_image (E : Affine ℚ) [E.IsElliptic] (n : ℕ) (x : E.tateShafarevich) :
+theorem selmer_dyadic_image (E : Affine K) [E.IsElliptic] (n : ℕ) (x : E.tateShafarevich) :
     (∃ s, selmerAtToSha E (2^n) s = x) ↔ (2^n : ℕ) • x = 0 := by
   constructor
   · rintro ⟨s,rfl⟩
@@ -79,7 +80,7 @@ theorem sha_layers_of_registered_selmer_count (E : Affine ℚ) [E.IsElliptic] (b
   obtain ⟨c,hc,rfl⟩ := projection_dyadic_surjective E 1 x (by simpa using hx)
   exact ⟨QuotientAddGroup.mk (⟨c,by simpa using hc⟩ : Z E),rfl⟩
 
-theorem exists_kummer_representative_at (E : Affine ℚ) (m : ℕ) (P : X E)
+theorem exists_kummer_representative_at (E : Affine K) (m : ℕ) (P : X E)
     (fixed : ∀ g, (X E).ρ g (m • P) = m • P) :
     ∃ a : ZAt E m, (∀ g, a.val.val g = (X E).ρ g P - P) ∧
       selmerAtToSha E m (QuotientAddGroup.mk a) = 0 := by
@@ -106,7 +107,7 @@ theorem exists_kummer_representative (E : Affine ℚ) (P : X E)
   exists_kummer_representative_at E 2 P fixed
 
 /-- At level m, representatives agree when their multiples differ by m times a fixed point. -/
-theorem kummer_classes_equal_at_iff (E : Affine ℚ) (m : ℕ) (a b : ZAt E m) (P Q : X E)
+theorem kummer_classes_equal_at_iff (E : Affine K) (m : ℕ) (a b : ZAt E m) (P Q : X E)
     (ha : ∀ g, a.val.val g = (X E).ρ g P - P)
     (hb : ∀ g, b.val.val g = (X E).ρ g Q - Q) :
     (QuotientAddGroup.mk a : SelmerAt E m) = QuotientAddGroup.mk b ↔
