@@ -43,6 +43,37 @@ theorem quartic_mod_sixteen_exclusion {F : Type} {Γ R : Type*} [Field F] [CharZ
   · subst V
     exact (by decide : ∀ u w : ZMod 16, 5*w^2 ≠ (5*u^2-0*1^2)^2-4*2*1^4) U W eq
 
+/-- The unit squareclass 5 modulo 8 is impossible when b is twice a unit.
+No restriction on the integral coefficient a is required. -/
+theorem quartic_five_mod_eight_exclusion {F : Type} {Γ R : Type*} [Field F] [CharZero F]
+    [LinearOrderedCommGroupWithZero Γ] [CommRing R] [Algebra R F]
+    (ν : Valuation F Γ) (ints : ν.Integers R) (q : R →+* ZMod 16)
+    (a b r : R) (unit : IsUnit r) (hb : 4*q b = 8) (hr : q r = 5 ∨ q r = 13) :
+    ¬ LocallySolubleQuartic F (algebraMap R F a) (algebraMap R F b) (algebraMap R F r) := by
+  intro sol
+  obtain ⟨U,V,W,chart,eq⟩ := unit_quartic_congruence ν ints q a b r unit sol
+  rw [hb] at eq
+  let X := q r*U^2-q a*V^2
+  have diff : X^2-q r*W^2 = 8*V^4 := by dsimp [X]; linear_combination -eq
+  have evenV : V.val % 2 = 0 := by
+    rcases hr with h | h <;> rw [h] at diff
+    · exact (by decide : ∀ x w v : ZMod 16, x^2-5*w^2=8*v^4 → v.val%2=0) X W V diff
+    · exact (by decide : ∀ x w v : ZMod 16, x^2-13*w^2=8*v^4 → v.val%2=0) X W V diff
+  rcases chart with h | h
+  · subst U
+    have zero := (by decide : ∀ v : ZMod 16, v.val%2=0 → 8*v^4=0) V evenV
+    rw [zero] at diff
+    have evenX : X.val%2=0 := by
+      rcases hr with h | h <;> rw [h] at diff
+      · exact (by decide : ∀ x w : ZMod 16, x^2-5*w^2=0 → x.val%2=0) X W diff
+      · exact (by decide : ∀ x w : ZMod 16, x^2-13*w^2=0 → x.val%2=0) X W diff
+    dsimp [X] at evenX
+    rcases hr with h | h <;> rw [h] at evenX
+    · exact (by decide : ∀ a v : ZMod 16, v.val%2=0 → (5-a*v^2).val%2 ≠ 0) _ _ evenV evenX
+    · exact (by decide : ∀ a v : ZMod 16, v.val%2=0 → (13-a*v^2).val%2 ≠ 0) _ _ evenV evenX
+  · subst V; revert evenV; decide
+
 end DyadicDescent
 #print axioms DyadicDescent.unit_quartic_congruence
 #print axioms DyadicDescent.quartic_mod_sixteen_exclusion
+#print axioms DyadicDescent.quartic_five_mod_eight_exclusion
