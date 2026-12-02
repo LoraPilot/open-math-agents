@@ -47,6 +47,35 @@ theorem orbit_sum_principal {G Q A : Type*} [Group G] [MulAction G Q] [Fintype Q
   simp only [hb,Finset.sum_sub_distrib,←Finset.smul_sum]
   exact congrArg (g • (∑ q, b q) - ·) (Equiv.sum_comp (MulAction.toPerm g : Equiv.Perm Q) b)
 
+/-- A principal witness on each conjugate intersection with D makes the transfer
+principal on D. Only elements fixing the corresponding coset need be tested. -/
+theorem coset_transfer_local_principal {G A : Type*} [Group G] [AddCommGroup A]
+    [DistribMulAction G A] (H D : Subgroup G) [Fintype (G ⧸ H)] (c : H → A)
+    (cross : ∀ h k, c (h*k) = c h + h.val • c k)
+    (loc : ∀ q : G ⧸ H, ∃ P : A, ∀ g : D, g.val • q = q →
+      c (transferFactor H g.val q) = (transferFactor H g.val q).val • P - P) :
+    ∃ B : A, ∀ g : D, cosetTransfer H c g.val = g.val • B - B := by
+  let t (g : D) (q : G ⧸ H) := (g.val • q).out • c (transferFactor H g.val q)
+  apply orbit_sum_principal t
+  · intro g h q
+    have mul : transferFactor H (g*h).val q =
+        transferFactor H g.val (h.val • q) * transferFactor H h.val q := by
+      apply Subtype.ext
+      simp [transferFactor,mul_smul,mul_assoc]
+    change ((g*h).val • q).out • c (transferFactor H (g*h).val q) =
+      _ + g.val • t h q
+    rw [mul,cross,smul_add]
+    simp only [t,Subgroup.coe_mul,mul_smul]
+    congr 1
+    simp [transferFactor,←mul_smul]
+  · intro q
+    obtain ⟨P,hP⟩ := loc q
+    refine ⟨q.out • P,fun g fix => ?_⟩
+    change (g.val • q).out • c (transferFactor H g.val q) = g.val • (q.out • P) - _
+    rw [hP g fix,smul_sub]
+    simp [transferFactor,←mul_smul,show g.val • q = q from fix]
+
 end DyadicDescent
 #print axioms DyadicDescent.orbit_coboundary_of_stabilizers
 #print axioms DyadicDescent.orbit_sum_principal
+#print axioms DyadicDescent.coset_transfer_local_principal
