@@ -13,7 +13,7 @@ private theorem rat_quartic_map {V W : Type} [Field V] [Algebra ℚ V] [Field W]
   exact ⟨f u,f v,f w,h.imp (map_ne_zero f).mpr (map_ne_zero f).mpr,by
     simpa [map_ofNat] using congrArg f eq⟩
 
-private theorem kernel_zero_of_squarefree_test (a b : ℚ) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
+theorem kernel_zero_of_squarefree_test (a b : ℚ) (hb : b ≠ 0) (hd : a^2-4*b ≠ 0)
     (test : ∀ d : ℤ, d ≠ 0 → Squarefree d.natAbs → LocallySolubleQuartic ℝ a b (d:ℚ) →
       (∀ (p : ℕ) [Fact p.Prime], LocallySolubleQuartic ℚ_[p] a b (d:ℚ)) →
       LocallySolubleQuartic ℚ a b (d:ℚ))
