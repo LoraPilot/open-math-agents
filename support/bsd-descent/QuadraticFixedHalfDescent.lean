@@ -1,5 +1,7 @@
 import CyclicTransferDetection
 import TransferredShaTower
+import CubicTransferCoefficient
+import CubicTransferGenerator
 
 /-! Quadratic transfer on coherent Sha towers with a fixed first half. -/
 namespace DyadicDescent
@@ -57,5 +59,42 @@ theorem quadratic_fixed_half_descent {F : Type} [Field F] [NumberField F] (E : A
     0 (y 0) (by intro g; simp [cosetTransfer,zQ,zL]) (rep 0)
   simpa using zero.symm
 
+/-- The nonidentity automorphism of a quadratic extension admits transfer
+coefficients for which a fixed first half descends the tower. -/
+theorem quadratic_automorphism_fixed_half_descent {F : Type} [Field F] [NumberField F]
+    (E : Affine F) (L : IntermediateField F (AlgebraicClosure F))
+    [NumberField L] [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L]
+    (degree : Module.finrank F L = 2) (σ : L ≃ₐ[F] L) (nonid : σ ≠ 1)
+    [DistribMulAction (Field.absoluteGaloisGroup F) E.galoisRepresentation]
+    [ContinuousSMul (Field.absoluteGaloisGroup F) E.galoisRepresentation]
+    (act : ∀ (g : Field.absoluteGaloisGroup F) (P : E.galoisRepresentation),
+      g • P = E.galoisRepresentation.ρ g P) :
+    let D := E.baseChange L
+    let φ := Field.absoluteGaloisGroup.map σ.toRingHom
+    ∃ f : res φ.toMonoidHom D.galoisRepresentation ⟶ D.galoisRepresentation,
+      ∀ S : ℕ → D.tateShafarevich, S 0 ≠ 0 → 2 • S 0 = 0 →
+        (∀ n, S n = 2 • S (n+1)) →
+        (ContinuousCohomology.map φ f 1).hom (S 1).val = (S 1).val →
+        ∃ R : ℕ → E.tateShafarevich, R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1) := by
+  intro D φ
+  let e := intermediateClosureEquiv L
+  obtain ⟨t,b,f,base,conj,hb,bf⟩ := automorphism_transfer_coefficient E L e σ
+  let : IsGalois F (AlgebraicClosure F) := IsGalois.mk
+  have card := (IntermediateField.finrank_eq_fixingSubgroup_index (AlgebraicClosure F) L).symm.trans degree
+  have cardQ : Nat.card (Field.absoluteGaloisGroup F ⧸ L.fixingSubgroup) = 2 := card
+  let : Finite (Field.absoluteGaloisGroup F ⧸ L.fixingSubgroup) :=
+    Nat.finite_of_card_ne_zero (by rw [cardQ]; decide)
+  let qf := Fintype.ofFinite (Field.absoluteGaloisGroup F ⧸ L.fixingSubgroup)
+  have gen : ∀ q : _ ⧸ L.fixingSubgroup, ∃ n : ℕ, (QuotientGroup.mk t)^n = q := by
+    intro q
+    apply mem_powers_of_prime_card (p := 2) card
+    intro eq
+    have fix := (IntermediateField.mem_fixingSubgroup_iff L t).mp ((QuotientGroup.eq_one_iff _).mp eq)
+    apply nonid
+    exact AlgEquiv.ext fun x => Subtype.ext ((base x).symm.trans (fix x x.prop))
+  exact ⟨f,@quadratic_fixed_half_descent F _ _ E L _ normal _ e qf
+    (by rw [← Nat.card_eq_fintype_card,cardQ]) _ _ act t gen φ b f conj hb bf⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_fixed_half_descent
+#print axioms DyadicDescent.quadratic_automorphism_fixed_half_descent

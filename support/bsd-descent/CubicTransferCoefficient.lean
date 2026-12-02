@@ -5,10 +5,10 @@ import OddCoefficientEquiv
 namespace DyadicDescent
 open CategoryTheory TopRep ContRepresentation WeierstrassCurve
 
-theorem cubic_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Affine F)
+theorem automorphism_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Affine F)
     (L : IntermediateField F (AlgebraicClosure F)) [NumberField L] [hn : L.fixingSubgroup.Normal]
     (e : AlgebraicClosure F ≃ₐ[L] AlgebraicClosure L)
-    (σ : L ≃ₐ[F] L) (period : ∀ x, σ (σ (σ x)) = x) :
+    (σ : L ≃ₐ[F] L) :
     let X := (E.baseChange L).galoisRepresentation
     let u := L.fixingSubgroupEquiv.trans e.autCongr
     let φ := Field.absoluteGaloisGroup.map σ.toRingHom
@@ -19,7 +19,7 @@ theorem cubic_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Aff
       (∀ h P, b (X.ρ (u h) P) = E.galoisRepresentation.ρ h.val (b P)) ∧
       ∀ P : X, b (f.hom P) = E.galoisRepresentation.ρ t (b P) := by
   intro X u φ
-  obtain ⟨t,base,conj⟩ := cubic_transfer_lift L e σ period
+  obtain ⟨t,base,conj⟩ := automorphism_transfer_lift L e σ
   obtain ⟨b,hb⟩ := transfer_geometric_points_equiv E L e
   let p : X →+ X := b.symm.toAddMonoidHom.comp
     ((E.galoisRepresentation.ρ t).toAddMonoidHom.comp b.toAddMonoidHom)
@@ -46,6 +46,21 @@ theorem cubic_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Aff
         ext P
         exact law g P })
   exact ⟨t,b,f,base,conj,hb,bp⟩
+
+theorem cubic_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Affine F)
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L] [hn : L.fixingSubgroup.Normal]
+    (e : AlgebraicClosure F ≃ₐ[L] AlgebraicClosure L)
+    (σ : L ≃ₐ[F] L) (_period : ∀ x, σ (σ (σ x)) = x) :
+    let X := (E.baseChange L).galoisRepresentation
+    let u := L.fixingSubgroupEquiv.trans e.autCongr
+    let φ := Field.absoluteGaloisGroup.map σ.toRingHom
+    ∃ (t : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
+      (b : X ≃+ E.galoisRepresentation) (f : res φ.toMonoidHom X ⟶ X),
+      (∀ x : L, t x = (σ x : AlgebraicClosure F)) ∧
+      (∀ h k : L.fixingSubgroup, k.val = t⁻¹ * h.val * t → u k = φ (u h)) ∧
+      (∀ h P, b (X.ρ (u h) P) = E.galoisRepresentation.ρ h.val (b P)) ∧
+      ∀ P : X, b (f.hom P) = E.galoisRepresentation.ρ t (b P) :=
+  automorphism_transfer_coefficient E L e σ
 
 end DyadicDescent
 #print axioms DyadicDescent.cubic_transfer_coefficient
