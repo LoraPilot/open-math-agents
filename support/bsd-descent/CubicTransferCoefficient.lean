@@ -5,16 +5,16 @@ import OddCoefficientEquiv
 namespace DyadicDescent
 open CategoryTheory TopRep ContRepresentation WeierstrassCurve
 
-theorem cubic_transfer_coefficient (E : Affine ℚ)
-    (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [NumberField L] [hn : L.fixingSubgroup.Normal]
-    (e : AlgebraicClosure ℚ ≃ₐ[L] AlgebraicClosure L)
-    (σ : L ≃ₐ[ℚ] L) (period : ∀ x, σ (σ (σ x)) = x) :
+theorem cubic_transfer_coefficient {F : Type} [Field F] [NumberField F] (E : Affine F)
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L] [hn : L.fixingSubgroup.Normal]
+    (e : AlgebraicClosure F ≃ₐ[L] AlgebraicClosure L)
+    (σ : L ≃ₐ[F] L) (period : ∀ x, σ (σ (σ x)) = x) :
     let X := (E.baseChange L).galoisRepresentation
     let u := L.fixingSubgroupEquiv.trans e.autCongr
     let φ := Field.absoluteGaloisGroup.map σ.toRingHom
-    ∃ (t : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
+    ∃ (t : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
       (b : X ≃+ E.galoisRepresentation) (f : res φ.toMonoidHom X ⟶ X),
-      (∀ x : L, t x = (σ x : AlgebraicClosure ℚ)) ∧
+      (∀ x : L, t x = (σ x : AlgebraicClosure F)) ∧
       (∀ h k : L.fixingSubgroup, k.val = t⁻¹ * h.val * t → u k = φ (u h)) ∧
       (∀ h P, b (X.ρ (u h) P) = E.galoisRepresentation.ρ h.val (b P)) ∧
       ∀ P : X, b (f.hom P) = E.galoisRepresentation.ρ t (b P) := by

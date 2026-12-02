@@ -5,17 +5,17 @@ import BaseChangeShaHom
 namespace DyadicDescent
 open CategoryTheory ContinuousCohomology TopRep WeierstrassCurve
 
-theorem cubic_transfer_sha_action (E : Affine ℚ)
-    (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [NumberField L] [hn : L.fixingSubgroup.Normal]
-    (e : AlgebraicClosure ℚ ≃ₐ[L] AlgebraicClosure L)
-    (σ : L ≃ₐ[ℚ] L) (period : ∀ x, σ (σ (σ x)) = x) :
+theorem cubic_transfer_sha_action {F : Type} [Field F] [NumberField F] (E : Affine F)
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L] [hn : L.fixingSubgroup.Normal]
+    (e : AlgebraicClosure F ≃ₐ[L] AlgebraicClosure L)
+    (σ : L ≃ₐ[F] L) (period : ∀ x, σ (σ (σ x)) = x) :
     let X := (E.baseChange L).galoisRepresentation
     let u := L.fixingSubgroupEquiv.trans e.autCongr
     let φ := Field.absoluteGaloisGroup.map σ.toRingHom
-    ∃ (t : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
+    ∃ (t : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
       (b : X ≃+ E.galoisRepresentation) (f : res φ.toMonoidHom X ⟶ X)
       (T : (E.baseChange L).tateShafarevich →+ (E.baseChange L).tateShafarevich),
-      (∀ x : L, t x = (σ x : AlgebraicClosure ℚ)) ∧
+      (∀ x : L, t x = (σ x : AlgebraicClosure F)) ∧
       (∀ h k : L.fixingSubgroup, k.val = t⁻¹ * h.val * t → u k = φ (u h)) ∧
       (∀ h P, b (X.ρ (u h) P) = E.galoisRepresentation.ρ h.val (b P)) ∧
       (∀ P : X, b (f.hom P) = E.galoisRepresentation.ρ t (b P)) ∧
@@ -27,12 +27,12 @@ theorem cubic_transfer_sha_action (E : Affine ℚ)
     apply (IntermediateField.mem_fixingSubgroup_iff L _).mpr
     intro x hx
     let y : L := ⟨x,hx⟩
-    change t (t (t (y : AlgebraicClosure ℚ))) = y
+    change t (t (t (y : AlgebraicClosure F))) = y
     rw [base,base,base,period]
   let A := E.galoisRepresentation
-  let : DistribMulAction (AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ) A :=
+  let : DistribMulAction (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) A :=
     { smul := fun g x => A.ρ g x
-      one_smul := fun x => by change A.ρ (1 : Field.absoluteGaloisGroup ℚ) x = x; rw [map_one]; rfl
+      one_smul := fun x => by change A.ρ (1 : Field.absoluteGaloisGroup F) x = x; rw [map_one]; rfl
       mul_smul := fun g h x => congrArg (fun m : A →L[ℤ] A => m x) (map_mul A.ρ g h)
       smul_zero := fun g => map_zero (A.ρ g)
       smul_add := fun g => map_add (A.ρ g) }
