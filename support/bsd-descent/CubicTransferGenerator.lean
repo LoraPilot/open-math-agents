@@ -25,5 +25,20 @@ theorem cubic_transfer_generator (L : IntermediateField ℚ (AlgebraicClosure �
     exact Subtype.ext ((base x).symm.trans (fix x x.prop))
   exact mem_powers_of_prime_card (p := 3) card ne
 
+theorem cubic_generator_of_degree (L : IntermediateField ℚ (AlgebraicClosure ℚ))
+    [normal : L.fixingSubgroup.Normal] [FiniteDimensional ℚ L] (degree : Module.finrank ℚ L = 3) :
+    ∃ σ : L ≃ₐ[ℚ] L, σ ≠ 1 ∧ ∀ x, σ (σ (σ x)) = x := by
+  let : IsGalois ℚ (AlgebraicClosure ℚ) := IsGalois.mk
+  let : IsGalois ℚ L := (InfiniteGalois.normal_iff_isGalois L).mp normal
+  have card := (IsGalois.card_aut_eq_finrank ℚ L).trans degree
+  obtain trivial | nontrivial := subsingleton_or_nontrivial (L ≃ₐ[ℚ] L)
+  · have one : Nat.card (L ≃ₐ[ℚ] L) = 1 := Nat.card_eq_one_iff_unique.mpr ⟨trivial,⟨1⟩⟩
+    omega
+  obtain ⟨σ, nonid⟩ := exists_ne (1 : L ≃ₐ[ℚ] L)
+  have cube : σ^3 = 1 := card ▸ (pow_card_eq_one' (x := σ))
+  have period (x : L) : σ (σ (σ x)) = x := congrArg (fun f : L ≃ₐ[ℚ] L => f x) cube
+  exact ⟨σ, nonid, period⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.cubic_transfer_generator
+#print axioms DyadicDescent.cubic_generator_of_degree
