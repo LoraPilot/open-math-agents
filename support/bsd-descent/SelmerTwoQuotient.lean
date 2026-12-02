@@ -36,23 +36,23 @@ noncomputable def selmerAtToSha (E : Affine K) (m : ℕ) : SelmerAt E m →+ E.t
     exact (projection_spec E c.val z rep).trans
       (DescentPrincipal.π_eq_zero_of_inhom z T (fun g => (congrFun rep g).trans (eq g))))
 
-private noncomputable abbrev Z (E : Affine ℚ) := ZAt E 2
-noncomputable abbrev SelmerTwo (E : Affine ℚ) := SelmerAt E 2
-noncomputable abbrev selmerTwoToSha (E : Affine ℚ) := selmerAtToSha E 2
+private noncomputable abbrev Z (E : Affine K) := ZAt E 2
+noncomputable abbrev SelmerTwo (E : Affine K) := SelmerAt E 2
+noncomputable abbrev selmerTwoToSha (E : Affine K) := selmerAtToSha E 2
 
-private noncomputable def doubleCocycle (E : Affine ℚ) (m : ℕ) :
+private noncomputable def doubleCocycle (E : Affine K) (m : ℕ) :
     ZAt E (m*2) →+ ZAt E m :=
   ((nsmulAddMonoidHom (α := selmerCocycles E) 2).comp (ZAt E (m*2)).subtype).codRestrict _
     (fun a => by change m • (2 • a.val) = 0; rw [← mul_smul]; exact a.property)
 
-noncomputable def selmerDouble (E : Affine ℚ) (m : ℕ) : SelmerAt E (m*2) →+ SelmerAt E m :=
+noncomputable def selmerDouble (E : Affine K) (m : ℕ) : SelmerAt E (m*2) →+ SelmerAt E m :=
   QuotientAddGroup.map _ _ (doubleCocycle E m) (by
     rintro c ⟨T,tors,eq⟩
     refine ⟨2 • T,by rw [← mul_smul,tors],fun g => ?_⟩
     change 2 • c.val.val g = _
     rw [eq,nsmul_sub,map_nsmul])
 
-theorem selmer_double_to_sha (E : Affine ℚ) (m : ℕ) (s : SelmerAt E (m*2)) :
+theorem selmer_double_to_sha (E : Affine K) (m : ℕ) (s : SelmerAt E (m*2)) :
     selmerAtToSha E m (selmerDouble E m s) = 2 • selmerAtToSha E (m*2) s := by
   induction s using QuotientAddGroup.induction_on with
   | _ c => exact map_nsmul (cocycleProjection E) 2 c.val
@@ -207,7 +207,7 @@ theorem compatible_selmer_lift (E : Affine ℚ) [E.IsElliptic]
   · apply congrArg ((QuotientAddGroup.mk : ZAt E (selmerTowerOrder n) → SelmerAt E (selmerTowerOrder n)))
     apply Subtype.ext; apply Subtype.ext; funext g; exact compat n g
 
-private theorem kernel_tower (E : Affine ℚ) [E.IsElliptic] (u : SelmerTwo E)
+private theorem kernel_tower (E : Affine K) [E.IsElliptic] (u : SelmerTwo E)
     (hu : selmerTwoToSha E u = 0) :
     ∃ a : (n : ℕ) → SelmerAt E (selmerTowerOrder n), a 0 = u ∧
       (∀ n, selmerAtToSha E _ (a n) = 0) ∧
@@ -245,12 +245,12 @@ theorem compatible_selmer_lift_with_base (E : Affine ℚ) [E.IsElliptic]
   · exact (map_add (selmerDouble E (selmerTowerOrder n)) (k (n+1)) (a (n+1))).trans
       (congrArg₂ (· + ·) (trans n) (next n))
 
-noncomputable def selmerToFirst (E : Affine ℚ) :
+noncomputable def selmerToFirst (E : Affine K) :
     (n : ℕ) → SelmerAt E (selmerTowerOrder n) →+ SelmerTwo E
   | 0 => AddMonoidHom.id _
   | n+1 => (selmerToFirst E n).comp (selmerDouble E _)
 
-private theorem first_to_sha (E : Affine ℚ) (n : ℕ) (a : SelmerAt E (selmerTowerOrder n)) :
+private theorem first_to_sha (E : Affine K) (n : ℕ) (a : SelmerAt E (selmerTowerOrder n)) :
     selmerTwoToSha E (selmerToFirst E n a) = (2^n : ℕ) • selmerAtToSha E _ a := by
   induction n with
   | zero => simp [selmerToFirst]
@@ -258,7 +258,7 @@ private theorem first_to_sha (E : Affine ℚ) (n : ℕ) (a : SelmerAt E (selmerT
     change selmerTwoToSha E (selmerToFirst E n (selmerDouble E _ a)) = _
     rw [ih,selmer_double_to_sha,pow_succ,mul_smul]
 
-theorem selmer_finite_lift_iff (E : Affine ℚ) [E.IsElliptic] (u : SelmerTwo E) (n : ℕ) :
+theorem selmer_finite_lift_iff (E : Affine K) [E.IsElliptic] (u : SelmerTwo E) (n : ℕ) :
     (∃ a, selmerToFirst E n a = u) ↔ ∃ x, (2^n : ℕ) • x = selmerTwoToSha E u := by
   constructor
   · rintro ⟨a,rfl⟩

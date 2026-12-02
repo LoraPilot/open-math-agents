@@ -57,7 +57,7 @@ theorem projection_dyadic_surjective (E : Affine K) [E.IsElliptic] (m : ℕ)
   change (2^m : ℕ) • DescentPrincipal.inhom _ z g = 0
   rw [← inhom_multiple,tors]; unfold DescentPrincipal.inhom; rw [map_zero]; rfl
 
-theorem principal_kernel_two_divisible (E : Affine ℚ) [E.IsElliptic] (a : (cocycleProjection E).ker) :
+theorem principal_kernel_two_divisible (E : Affine K) [E.IsElliptic] (a : (cocycleProjection E).ker) :
     ∃ b : (cocycleProjection E).ker, (2 : ℕ) • b = a := by
   obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp a.val.property
   have zero := (projection_spec E _ z rep).symm.trans
