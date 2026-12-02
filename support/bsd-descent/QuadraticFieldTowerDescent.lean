@@ -7,19 +7,25 @@ namespace DyadicDescent
 open WeierstrassCurve
 
 set_option maxHeartbeats 1600000 in
-theorem quadratic_tower_descends_with_signed_root {F : Type} [Field F] [NumberField F]
+theorem quadratic_tower_descends_for_root {F : Type} [Field F] [NumberField F]
     (E : Affine F) [E.IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
     (L : IntermediateField F (AlgebraicClosure F)) [NumberField L]
-    [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L] (degree : Module.finrank F L = 2) :
-    ∃ (d : F) (v : Lˣ) (σ : L ≃ₐ[F] L), (v : L)^2 = algebraMap F L d ∧
-      σ (v : L) = -(v : L) ∧ d ≠ 0 ∧ ∀ S : ℕ → (E.baseChange L).tateShafarevich,
+    [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L] (degree : Module.finrank F L = 2)
+    (d : F) (v : Lˣ) (root : (v : L)^2 = algebraMap F L d)
+    (outside : (v : L) ∉ Set.range (algebraMap F L)) :
+    ∀ S : ℕ → (E.baseChange L).tateShafarevich,
       S 0 ≠ 0 → 2 • S 0 = 0 → (∀ n, S n = 2 • S (n+1)) →
       (∃ R : ℕ → E.tateShafarevich, R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1)) ∨
       ∃ R : ℕ → (completedSquareTwist E d).tateShafarevich,
         R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1) := by
   let : IsGalois F (AlgebraicClosure F) := IsGalois.mk
   let : IsGalois F L := (InfiniteGalois.normal_iff_isGalois L).mp normal
-  obtain ⟨σ,d,v,nonid,nd,root,neg⟩ := quadratic_twist_parameter degree
+  have moved : ¬ ∀ σ : L ≃ₐ[F] L, σ (v : L) = (v : L) :=
+    fun h => outside ((IsGalois.mem_range_algebraMap_iff_fixed _).mpr h)
+  obtain ⟨σ,move⟩ := Classical.not_forall.mp moved
+  have nonid : σ ≠ 1 := fun h => move (h ▸ rfl)
+  have squares : σ (v : L)^2 = (v : L)^2 := by rw [← map_pow,root,σ.commutes]
+  have neg := (sq_eq_sq_iff_eq_or_eq_neg.mp squares).resolve_left move
   let e := intermediateClosureEquiv L
   obtain ⟨t,base,conj⟩ := automorphism_transfer_lift L e σ
   let j := (e.restrictScalars F).autCongr t
@@ -74,8 +80,26 @@ theorem quadratic_tower_descends_with_signed_root {F : Type} [Field F] [NumberFi
   let : DiscreteTopology A := ⟨rfl⟩
   let : ContinuousSMul (Field.absoluteGaloisGroup F) A :=
     ⟨continuous_prod_of_discrete_right.mpr (fun x => IsogenyFiber.orbit_continuous W x)⟩
-  exact ⟨d,v,σ,root,neg,nd,quadratic_tower_curve_or_twist E L e t j comm σ h₁ h₃ d v root sign
-    (by rw [← Nat.card_eq_fintype_card,cardQ]) gen (fun _ _ => rfl) (fun _ _ => rfl) conj⟩
+  exact quadratic_tower_curve_or_twist E L e t j comm σ h₁ h₃ d v root sign
+    (by rw [← Nat.card_eq_fintype_card,cardQ]) gen (fun _ _ => rfl) (fun _ _ => rfl) conj
+
+theorem quadratic_tower_descends_with_signed_root {F : Type} [Field F] [NumberField F]
+    (E : Affine F) [E.IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L]
+    [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L] (degree : Module.finrank F L = 2) :
+    ∃ (d : F) (v : Lˣ) (σ : L ≃ₐ[F] L), (v : L)^2 = algebraMap F L d ∧
+      σ (v : L) = -(v : L) ∧ d ≠ 0 ∧ ∀ S : ℕ → (E.baseChange L).tateShafarevich,
+      S 0 ≠ 0 → 2 • S 0 = 0 → (∀ n, S n = 2 • S (n+1)) →
+      (∃ R : ℕ → E.tateShafarevich, R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1)) ∨
+      ∃ R : ℕ → (completedSquareTwist E d).tateShafarevich,
+        R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1) := by
+  let : IsGalois F (AlgebraicClosure F) := IsGalois.mk
+  let : IsGalois F L := (InfiniteGalois.normal_iff_isGalois L).mp normal
+  obtain ⟨σ,d,v,_,nd,root,neg⟩ := quadratic_twist_parameter degree
+  refine ⟨d,v,σ,root,neg,nd,quadratic_tower_descends_for_root E h₁ h₃ L degree d v root ?_⟩
+  rintro ⟨x,hx⟩
+  have fixed : σ (v : L) = (v : L) := by rw [← hx,σ.commutes]
+  exact v.ne_zero (by linear_combination (fixed.symm.trans neg) / 2)
 
 theorem quadratic_tower_descends_to_curve_or_twist {F : Type} [Field F] [NumberField F]
     (E : Affine F) [E.IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
