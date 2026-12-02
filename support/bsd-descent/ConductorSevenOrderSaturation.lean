@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
 import Mathlib.RingTheory.Discriminant
+import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.Tactic
 
 /-! The conductor-seven cubic order has no integral overorder of seven-power index. -/
@@ -91,6 +92,59 @@ theorem seven_integral_mem_order {L : Type*} [Field L] [Algebra ℚ L] (B : Powe
   change Algebra.norm ℚ d * (k : ℚ) = _ at N
   linear_combination -N
 
+/-- Reduction at the shifted root on the completion of the full ring of integers. -/
+theorem seven_completed_integers_reduction {L : Type*} [Field L] [Algebra ℚ L]
+    (B : PowerBasis ℚ L) (T : integralClosure ℤ L)
+    (root : (T:L)^3+(T:L)^2-2*(T:L)-1 = 0) (gen : B.gen = (T:L)-2) :
+    let J : Ideal (integralClosure ℤ L) := Ideal.span {T-2}
+    let I : Ideal ((ZMod 7)[X]) := Ideal.span {X^3}
+    ∃ q : AdicCompletion J (integralClosure ℤ L) →+* (ZMod 7)[X] ⧸ I,
+      q (AdicCompletion.of J _ T) = Ideal.Quotient.mk I (2+X) := by
+  intro J I
+  let : CharZero L := Algebra.charZero_of_charZero ℚ L
+  let m := Ideal.Quotient.mk I
+  have eq := shifted_minpoly B _ root gen
+  have hint : IsIntegral ℤ B.gen := ⟨f,mon,by rw [eq]; exact minpoly.aeval _ _⟩
+  let e := minpoly.equivAdjoin hint
+  have inc : integralClosure ℤ L ≤ Algebra.adjoin ℤ {B.gen} :=
+    fun z hz => seven_integral_mem_order B _ root gen z hz
+  let i := Subalgebra.inclusion inc
+  have et : e (AdjoinRoot.root (minpoly ℤ B.gen)) = i (T-2) := by
+    change minpoly.equivAdjoin hint _ = _
+    rw [minpoly.coe_equivAdjoin,AdjoinRoot.Minpoly.toAdjoin,AdjoinRoot.liftAlgHom_root]
+    apply Subtype.ext
+    change B.gen = (T:L)-2
+    exact gen
+  have cube : m X ^ 3 = 0 := by
+    rw [← map_pow]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
+  have seven : (7 : (ZMod 7)[X] ⧸ I) = 0 := by
+    simpa only [map_ofNat,map_zero] using congrArg (m.comp (Polynomial.C : ZMod 7 →+* (ZMod 7)[X]))
+      (by decide : (7 : ZMod 7) = 0)
+  have rel : (minpoly ℤ B.gen).eval₂ (Int.castRingHom _) (m X) = 0 := by
+    rw [← eq]
+    simp [f,eval₂_add,eval₂_mul,eval₂_pow,map_ofNat]
+    linear_combination cube + ((m X)^2+2*m X+1)*seven
+  let g := (AdjoinRoot.lift (f := minpoly ℤ B.gen) (Int.castRingHom _) (m X) rel).comp
+    (e.symm.toRingHom.comp i.toRingHom)
+  have gt : g (T-2) = m X := by
+    change AdjoinRoot.lift _ _ rel (e.symm (i (T-2))) = _
+    rw [← et,e.symm_apply_apply,AdjoinRoot.lift_root]
+  have ker : J^3 ≤ RingHom.ker g := by
+    change (Ideal.span {T-2})^3 ≤ RingHom.ker g
+    rw [Ideal.span_singleton_pow,Ideal.span_singleton_le_iff_mem]
+    change g ((T-2)^3) = 0
+    rw [map_pow,gt,cube]
+  let h := Ideal.Quotient.lift (J^3) g (fun x hx => ker hx)
+  refine ⟨h.comp (AdicCompletion.evalₐ J 3).toRingHom,?_⟩
+  change h (AdicCompletion.evalₐ J 3 (AdicCompletion.of J _ T)) = _
+  rw [AdicCompletion.evalₐ_of]
+  change g T = m (2+X)
+  rw [map_add,map_ofNat]
+  rw [map_sub,map_ofNat] at gt
+  linear_combination gt
+
 end DyadicDescent
+#print axioms DyadicDescent.seven_completed_integers_reduction
 #print axioms DyadicDescent.seven_integral_mem_order
 #print axioms DyadicDescent.seven_order_saturated
