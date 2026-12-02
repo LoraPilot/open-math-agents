@@ -213,6 +213,18 @@ theorem sha_embedding_with_coefficients (E : Affine K) [E.IsElliptic] (C : Varia
   have hy := congr_hom hGF y.val
   simp only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at hx hy
   exact hx.symm.trans ((congrArg G1.hom (congrArg Subtype.val eq)).trans hy)
+/-- The displayed change of variables induces an injective map on Sha in
+the same direction as its geometric point morphism. -/
+theorem sha_embedding_of_point_map (W E : Affine K) [W.IsElliptic] [E.IsElliptic]
+    (C : VariableChange K) (eq : C • W = E) :
+    ∃ f : E.tateShafarevich →+ W.tateShafarevich, Function.Injective f ∧
+      ∀ x, (f x).val = (ContinuousCohomology.map (ContinuousMonoidHom.id (Gal K))
+        (resIdHom (vcTopRepHom W E C eq)) 1).hom x.val := by
+  obtain ⟨B,rfl⟩ := inv_surjective C
+  have hw : B • E = W := by rw [← eq,smul_inv_smul]
+  subst W
+  exact sha_embedding_with_coefficients E B
+
 theorem sha_embedding_of_variable_change (E : Affine K) [E.IsElliptic] (C : VariableChange K) :
     ∃ f : E.tateShafarevich →+ (C • E).tateShafarevich, Function.Injective f := by
   obtain ⟨f,inj,_⟩ := sha_embedding_with_coefficients E C
