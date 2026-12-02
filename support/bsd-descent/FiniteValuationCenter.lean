@@ -1,5 +1,7 @@
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 
+import Mathlib.RingTheory.Valuation.Integral
+
 namespace DyadicDescent
 open NumberField IsDedekindDomain HeightOneSpectrum
 
@@ -35,5 +37,24 @@ theorem finite_place_of_bounded_valuation {L Γ : Type*} [Field L] [NumberField 
     rw [map_inv₀] at this
     exact (not_lt_of_ge ((inv_le_one₀ pos).mp this)) hs
 
+/-- Every nontrivial valuation of a number field induces an adic place. -/
+theorem finite_place_of_nontrivial_valuation {L Γ : Type*} [Field L] [NumberField L]
+    [LinearOrderedCommGroupWithZero Γ] (u : Valuation L Γ) (hu : u.IsNontrivial) :
+    ∃ w : HeightOneSpectrum (𝓞 L), (w.valuation L).IsEquiv u := by
+  have bound (a : 𝓞 L) : u (a : L) ≤ 1 :=
+    (Valuation.integer.integers u).isIntegral_iff_v_le_one.mp
+      ((show IsIntegral ℤ (a : L) from a.property).tower_top (A := u.integer))
+  apply finite_place_of_bounded_valuation u bound
+  obtain ⟨x,hx,hs⟩ := hu.exists_lt_one
+  obtain ⟨a,b,hb,hab⟩ := IsFractionRing.div_surjective (𝓞 L) x
+  have hb' : (b : L) ≠ 0 := by exact_mod_cast (nonZeroDivisors.ne_zero hb)
+  have eq : (a : L) = x * (b : L) := (div_eq_iff hb').mp hab
+  refine ⟨a, ?_, ?_⟩
+  · intro h
+    simp [h, hx, hb'] at eq
+  · rw [eq, map_mul]
+    exact mul_lt_one_of_nonneg_of_lt_one_left zero_le hs (bound b)
+
 end DyadicDescent
 #print axioms DyadicDescent.finite_place_of_bounded_valuation
+#print axioms DyadicDescent.finite_place_of_nontrivial_valuation
