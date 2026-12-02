@@ -42,5 +42,20 @@ theorem twist_point_conjugation (E : Affine F) (h₁ : E.a₁ = 0) (h₃ : E.a�
       WeierstrassCurve.map,sign]
     ring
 
+/-- Over the splitting number field, the inverse scaling carries Sha
+injectively to Sha of the twist, hence preserves every nonzero tower level. -/
+theorem twist_sha_embedding {K : Type} [Field K] [NumberField K] [Algebra F K]
+    (E : Affine F) [(E.baseChange K).IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
+    (d : F) (v : Kˣ) (root : (v : K)^2 = algebraMap F K d) :
+    ∃ f : (E.baseChange K).tateShafarevich →+
+      ((completedSquareTwist E d).baseChange K).tateShafarevich, Function.Injective f := by
+  let C : VariableChange K := ⟨v,0,0,0⟩
+  have eq : C⁻¹ • E.baseChange K = (completedSquareTwist E d).baseChange K := by
+    rw [← twist_root_change E h₁ h₃ d v root]
+    exact inv_smul_smul C _
+  rw [← eq]
+  exact sha_embedding_of_variable_change _ _
+
 end DyadicDescent
 #print axioms DyadicDescent.twist_point_conjugation
+#print axioms DyadicDescent.twist_sha_embedding

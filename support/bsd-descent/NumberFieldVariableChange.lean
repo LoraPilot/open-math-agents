@@ -168,8 +168,10 @@ def resIdHom {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] {X
     TopRep.res (ContinuousMonoidHom.id H : H →* H) X ⟶ Y :=
   ConcreteCategory.ofHom (C := TopRep ℤ H) (X := TopRep.res (ContinuousMonoidHom.id H : H →* H) X) (Y := Y) u.hom
 
-theorem sha_embedding_of_variable_change (E : Affine K) [E.IsElliptic] (C : VariableChange K) :
-    ∃ f : E.tateShafarevich →+ (C • E).tateShafarevich, Function.Injective f := by
+theorem sha_embedding_with_coefficients (E : Affine K) [E.IsElliptic] (C : VariableChange K) :
+    ∃ f : E.tateShafarevich →+ (C • E).tateShafarevich, Function.Injective f ∧
+      ∀ x, (f x).val = (ContinuousCohomology.map (ContinuousMonoidHom.id (Gal K))
+        (resIdHom (vcTopRepHom (C • E) E C⁻¹ (inv_smul_smul C E))) 1).hom x.val := by
   have : (C • E).IsElliptic := inferInstance
   let f := vcTopRepHom (C • E) E C⁻¹ (inv_smul_smul C E)
   let g := vcTopRepHom E (C • E) C rfl
@@ -206,11 +208,16 @@ theorem sha_embedding_of_variable_change (E : Affine K) [E.IsElliptic] (C : Vari
     { toFun := fun x => ⟨F1.hom x.val,hsha x⟩
       map_zero' := Subtype.ext (map_zero _)
       map_add' := fun x y => Subtype.ext (map_add _ _ _) }
-  refine ⟨F, fun x y eq => Subtype.ext ?_⟩
+  refine ⟨F, (fun x y eq => Subtype.ext ?_), fun _ => rfl⟩
   have hx := congr_hom hGF x.val
   have hy := congr_hom hGF y.val
   simp only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at hx hy
   exact hx.symm.trans ((congrArg G1.hom (congrArg Subtype.val eq)).trans hy)
+theorem sha_embedding_of_variable_change (E : Affine K) [E.IsElliptic] (C : VariableChange K) :
+    ∃ f : E.tateShafarevich →+ (C • E).tateShafarevich, Function.Injective f := by
+  obtain ⟨f,inj,_⟩ := sha_embedding_with_coefficients E C
+  exact ⟨f,inj⟩
+
 end VariableChange
 end BSDRootTransport
 #print axioms BSDRootTransport.sha_embedding_of_variable_change
