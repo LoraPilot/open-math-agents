@@ -7,12 +7,13 @@ namespace DyadicDescent
 open WeierstrassCurve ContinuousCohomology
 open scoped Classical
 
-theorem finite_corrected_tower_test {K : Type} [Field K] [NumberField K]
+theorem finite_corrected_tower_test_with_torsion {K : Type} [Field K] [NumberField K]
     (E : Affine K) [E.IsElliptic] :
     ∃ W : Finset (Field.absoluteGaloisGroup K),
       (∀ g ∈ W, ∀ T : E.galoisRepresentation, (2 : ℕ) • T = 0 → E.galoisRepresentation.ρ g T = T) ∧
       ∀ s : ℕ → E.tateShafarevich, s 0 ≠ 0 → 2 • s 0 = 0 → (∀ i, 2 • s (i+1) = s i) →
       ∃ z : ℕ → cocycles E.galoisRepresentation 1, (∀ n, π _ 1 (z n) = (s n).val) ∧
+      (∀ n g, (2^(n+1) : ℕ) • DescentPrincipal.inhom _ (z n) g = 0) ∧
       (∀ n g, 2 • DescentPrincipal.inhom _ (z (n+1)) g = DescentPrincipal.inhom _ (z n) g) ∧
       ∀ n (Q : E.galoisRepresentation),
         (∀ g, E.galoisRepresentation.ρ g ((2^(n+1) : ℕ) • Q) = (2^(n+1) : ℕ) • Q) →
@@ -32,7 +33,7 @@ theorem finite_corrected_tower_test {K : Type} [Field K] [NumberField K]
     exact b.property.choose_spec.1
   intro s nz two half
   obtain ⟨z,rep,step,tors⟩ := compatible_representatives E (geometric_half E) s two half
-  refine ⟨z,rep,step,?_⟩
+  refine ⟨z,rep,tors,step,?_⟩
   intro n Q hQ
   let V := (2^n : ℕ) • Q
   have dbl : 2 • V = (2^(n+1) : ℕ) • Q := by
@@ -60,6 +61,23 @@ theorem finite_corrected_tower_test {K : Type} [Field K] [NumberField K]
   have ne : DescentPrincipal.inhom _ w g ≠ 0 := b.property.choose_spec.2
   rw [nsmul_sub,down,nsmul_sub,←map_nsmul]
   exact (val g) ▸ ne
+
+theorem finite_corrected_tower_test {K : Type} [Field K] [NumberField K]
+    (E : Affine K) [E.IsElliptic] :
+    ∃ W : Finset (Field.absoluteGaloisGroup K),
+      (∀ g ∈ W, ∀ T : E.galoisRepresentation, (2 : ℕ) • T = 0 → E.galoisRepresentation.ρ g T = T) ∧
+      ∀ s : ℕ → E.tateShafarevich, s 0 ≠ 0 → 2 • s 0 = 0 → (∀ i, 2 • s (i+1) = s i) →
+      ∃ z : ℕ → cocycles E.galoisRepresentation 1, (∀ n, π _ 1 (z n) = (s n).val) ∧
+      (∀ n g, 2 • DescentPrincipal.inhom _ (z (n+1)) g = DescentPrincipal.inhom _ (z n) g) ∧
+      ∀ n (Q : E.galoisRepresentation),
+        (∀ g, E.galoisRepresentation.ρ g ((2^(n+1) : ℕ) • Q) = (2^(n+1) : ℕ) • Q) →
+        ∃ g ∈ W, (2^n : ℕ) • (DescentPrincipal.inhom _ (z n) g -
+          (E.galoisRepresentation.ρ g Q-Q)) ≠ 0 := by
+  obtain ⟨W,fix,test⟩ := finite_corrected_tower_test_with_torsion E
+  refine ⟨W,fix,?_⟩
+  intro s nz two half
+  obtain ⟨z,rep,_,step,detect⟩ := test s nz two half
+  exact ⟨z,rep,step,detect⟩
 
 end DyadicDescent
 #print axioms DyadicDescent.finite_corrected_tower_test
