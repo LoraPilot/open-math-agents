@@ -5,7 +5,7 @@ namespace DyadicDescent
 variable {K : Type} [Field K] [NumberField K]
 open WeierstrassCurve
 
-private theorem dyadic_preimage (E : Affine K) [E.IsElliptic] (P : E.galoisRepresentation)
+theorem dyadic_preimage (E : Affine K) [E.IsElliptic] (P : E.galoisRepresentation)
     (n : ℕ) : ∃ Q : E.galoisRepresentation, (2^n : ℕ) • Q = P := by
   induction n with
   | zero => exact ⟨P,by simp⟩

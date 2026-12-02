@@ -150,9 +150,9 @@ theorem sha_layers_of_distinct_rational_cosets (E : Affine ℚ) [E.IsElliptic] (
   obtain ⟨R,hR,h⟩ := (kummer_classes_equal_iff E _ _ _ _ (val i) (val j)).mp eq
   exact ⟨R,hR,by simpa only [nsmul_sub,twice] using h⟩
 
-theorem selmer_two_kernel_iff (E : Affine ℚ) (s : SelmerTwo E) :
-    selmerTwoToSha E s = 0 ↔ ∃ (P : X E) (a : Z E),
-      (∀ g, (X E).ρ g (2 • P) = 2 • P) ∧
+theorem selmer_kernel_at_iff (E : Affine K) (m : ℕ) (s : SelmerAt E m) :
+    selmerAtToSha E m s = 0 ↔ ∃ (P : X E) (a : ZAt E m),
+      (∀ g, (X E).ρ g (m • P) = m • P) ∧
       (∀ g, a.val.val g = (X E).ρ g P - P) ∧ QuotientAddGroup.mk a = s := by
   constructor
   · induction s using QuotientAddGroup.induction_on with
@@ -165,14 +165,20 @@ theorem selmer_two_kernel_iff (E : Affine ℚ) (s : SelmerTwo E) :
       have val (g) := (congrFun rep g).symm.trans (hP g)
       refine ⟨P,a,fun g => ?_,val,rfl⟩
       have tors := congrArg (fun d : selmerCocycles E => d.val g)
-        (show 2 • a.val = 0 from a.property)
-      change 2 • a.val.val g = 0 at tors
+        (show m • a.val = 0 from a.property)
+      change m • a.val.val g = 0 at tors
       rw [val,nsmul_sub,← map_nsmul] at tors
       exact sub_eq_zero.mp tors
   · rintro ⟨P,a,_,val,rfl⟩
     obtain ⟨z,_,rep⟩ := (mem_selmerCocycles E _).mp a.val.property
     exact Subtype.ext ((projection_spec E a.val z rep).trans
       (DescentPrincipal.π_eq_zero_of_inhom z P (fun g => (congrFun rep g).trans (val g))))
+
+theorem selmer_two_kernel_iff (E : Affine ℚ) (s : SelmerTwo E) :
+    selmerTwoToSha E s = 0 ↔ ∃ (P : X E) (a : Z E),
+      (∀ g, (X E).ρ g (2 • P) = 2 • P) ∧
+      (∀ g, a.val.val g = (X E).ρ g P - P) ∧ QuotientAddGroup.mk a = s :=
+  selmer_kernel_at_iff E 2 s
 
 @[reducible] def selmerTowerOrder : ℕ → ℕ
   | 0 => 2
