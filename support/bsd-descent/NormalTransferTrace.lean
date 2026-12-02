@@ -33,5 +33,28 @@ theorem normal_transfer_invariant {G A : Type*} [Group G] [AddCommGroup A] [Dist
   simpa only [Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,← Finset.smul_sum,
     normal_transfer_trace] using eq
 
+/-- Transfer after restriction differs from multiplication by the index by
+the coboundary of the sum of the cocycle values on coset representatives. -/
+theorem transfer_after_restriction {G A : Type*} [Group G] [AddCommGroup A] [DistribMulAction G A]
+    (H : Subgroup G) [Fintype (G ⧸ H)] (c : G → A)
+    (cross : ∀ g h, c (g*h) = c g + g • c h) (g : G) :
+    let B := ∑ q : G ⧸ H, c q.out
+    cosetTransfer H (fun h => c h.val) g - Fintype.card (G ⧸ H) • c g = g • B - B := by
+  intro B
+  have term (q : G ⧸ H) : (g • q).out • c (transferFactor H g q).val =
+      c g + g • c q.out - c (g • q).out := by
+    have eq := cross (g • q).out (transferFactor H g q).val
+    rw [show (g • q).out * (transferFactor H g q).val = g*q.out by simp [transferFactor],
+      cross] at eq
+    exact eq_sub_of_add_eq' eq.symm
+  unfold cosetTransfer
+  simp only [term, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const,
+    Finset.card_univ, ← Finset.smul_sum]
+  have perm := Equiv.sum_comp (MulAction.toPerm g : Equiv.Perm (G ⧸ H)) (fun q => c q.out)
+  change ∑ q : G ⧸ H, c (g • q).out = B at perm
+  rw [perm]
+  abel
+
 end DyadicDescent
 #print axioms DyadicDescent.normal_transfer_invariant
+#print axioms DyadicDescent.transfer_after_restriction
