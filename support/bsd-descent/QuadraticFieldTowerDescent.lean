@@ -7,11 +7,12 @@ namespace DyadicDescent
 open WeierstrassCurve
 
 set_option maxHeartbeats 1600000 in
-theorem quadratic_tower_descends_to_curve_or_twist {F : Type} [Field F] [NumberField F]
+theorem quadratic_tower_descends_with_signed_root {F : Type} [Field F] [NumberField F]
     (E : Affine F) [E.IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
     (L : IntermediateField F (AlgebraicClosure F)) [NumberField L]
     [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L] (degree : Module.finrank F L = 2) :
-    ∃ d : F, d ≠ 0 ∧ ∀ S : ℕ → (E.baseChange L).tateShafarevich,
+    ∃ (d : F) (v : Lˣ) (σ : L ≃ₐ[F] L), (v : L)^2 = algebraMap F L d ∧
+      σ (v : L) = -(v : L) ∧ d ≠ 0 ∧ ∀ S : ℕ → (E.baseChange L).tateShafarevich,
       S 0 ≠ 0 → 2 • S 0 = 0 → (∀ n, S n = 2 • S (n+1)) →
       (∃ R : ℕ → E.tateShafarevich, R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1)) ∨
       ∃ R : ℕ → (completedSquareTwist E d).tateShafarevich,
@@ -73,8 +74,20 @@ theorem quadratic_tower_descends_to_curve_or_twist {F : Type} [Field F] [NumberF
   let : DiscreteTopology A := ⟨rfl⟩
   let : ContinuousSMul (Field.absoluteGaloisGroup F) A :=
     ⟨continuous_prod_of_discrete_right.mpr (fun x => IsogenyFiber.orbit_continuous W x)⟩
-  exact ⟨d,nd,quadratic_tower_curve_or_twist E L e t j comm σ h₁ h₃ d v root sign
+  exact ⟨d,v,σ,root,neg,nd,quadratic_tower_curve_or_twist E L e t j comm σ h₁ h₃ d v root sign
     (by rw [← Nat.card_eq_fintype_card,cardQ]) gen (fun _ _ => rfl) (fun _ _ => rfl) conj⟩
+
+theorem quadratic_tower_descends_to_curve_or_twist {F : Type} [Field F] [NumberField F]
+    (E : Affine F) [E.IsElliptic] (h₁ : E.a₁ = 0) (h₃ : E.a₃ = 0)
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L]
+    [normal : L.fixingSubgroup.Normal] [FiniteDimensional F L] (degree : Module.finrank F L = 2) :
+    ∃ d : F, d ≠ 0 ∧ ∀ S : ℕ → (E.baseChange L).tateShafarevich,
+      S 0 ≠ 0 → 2 • S 0 = 0 → (∀ n, S n = 2 • S (n+1)) →
+      (∃ R : ℕ → E.tateShafarevich, R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1)) ∨
+      ∃ R : ℕ → (completedSquareTwist E d).tateShafarevich,
+        R 0 ≠ 0 ∧ 2 • R 0 = 0 ∧ ∀ n, R n = 2 • R (n+1) := by
+  obtain ⟨d,_,_,_,_,nd,h⟩ := quadratic_tower_descends_with_signed_root E h₁ h₃ L degree
+  exact ⟨d,nd,h⟩
 
 end DyadicDescent
 #print axioms DyadicDescent.quadratic_tower_descends_to_curve_or_twist
