@@ -1,5 +1,6 @@
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.FieldSimp
 
 /-! The abscissa squareclass law on a nonvertical chord through distinct
 abscissas, using the derivative coefficient at a rational two-torsion root. -/
@@ -42,5 +43,29 @@ theorem chord_squareclass_product {K : Type*} [Field K] [DecidableEq K]
     have nw : w ≠ 0 := by intro h; simp [h] at nonzero
     exact ⟨k,by simpa [label,nu,nv,nw,pow_two] using prod⟩
 
+/-- A nonvertical tangent produces a square label even when the third
+intersection is the distinguished root. -/
+theorem tangent_squareclass {K : Type*} [Field K] [DecidableEq K]
+    (a b m k u : K) (nb : b ≠ 0) (point : (m*u+k)^2=u^3+a*u^2+b*u)
+    (tangent : 2*m*(m*u+k)=3*u^2+2*a*u+b) :
+    let w := m^2-a-2*u
+    IsSquare (if w=0 then b else w) := by
+  intro w
+  have prod : u^2*w=k^2 := by dsimp [w]; linear_combination u*tangent-point
+  have nu : u ≠ 0 := by
+    intro z
+    have nk : k=0 := by simpa [z] using point
+    exact nb (by simpa [z,nk] using tangent.symm)
+  by_cases zero : w=0
+  · rw [if_pos zero]
+    have nk : k=0 := by simpa [zero] using prod.symm
+    refine ⟨u,?_⟩
+    dsimp [w] at zero
+    rw [nk] at tangent
+    linear_combination 2*u*zero-tangent
+  · rw [if_neg zero]
+    exact ⟨k/u,by field_simp [nu]; linear_combination prod⟩
+
 end DyadicDescent
 #print axioms DyadicDescent.chord_squareclass_product
+#print axioms DyadicDescent.tangent_squareclass
