@@ -2,18 +2,19 @@ import TwoTorsionInflation
 import UniversalTwoTest
 
 /-! Restriction to the two-division field loses no first cohomology classes
-with coefficients in the geometric two-torsion of a rational elliptic curve. -/
+with coefficients in the geometric two-torsion of an elliptic curve over a number field. -/
 
 namespace DyadicDescent
 open WeierstrassCurve BSDResearch BSDResearch.TwoDescent
 open scoped Classical
-private abbrev G := Field.absoluteGaloisGroup ℚ
-private noncomputable abbrev X (E : Affine ℚ) := E.galoisRepresentation
-private noncomputable abbrev T (E : Affine ℚ) := (nsmulAddMonoidHom (α := X E) 2).ker
+variable {K : Type} [Field K] [NumberField K]
+private abbrev G (K : Type) [Field K] := Field.absoluteGaloisGroup K
+private noncomputable abbrev X (E : Affine K) := E.galoisRepresentation
+private noncomputable abbrev T (E : Affine K) := (nsmulAddMonoidHom (α := X E) 2).ker
 
-private theorem label_two_torsion (E : Affine ℚ) [E.IsElliptic] :
+private theorem label_two_torsion (E : Affine K) [E.IsElliptic] :
     Nonempty (Fin 3 ≃ {P : T E // P ≠ 0}) := by
-  let C := AlgebraicClosure ℚ
+  let C := AlgebraicClosure K
   let W := E.baseChange C
   have h2 : (2 : C) ≠ 0 := two_ne_zero
   obtain ⟨a,b,c,roots⟩ := exists_twoDivRoots E (A := C) h2
@@ -44,9 +45,9 @@ private theorem label_two_torsion (E : Affine ℚ) [E.IsElliptic] :
 /-- Vanishing on automorphisms fixing E[2] implies an E[2]-valued
 coboundary witness. Neither a rational two-torsion point nor a scalar-image
 hypothesis is required. -/
-theorem two_division_field_detects (E : Affine ℚ) [E.IsElliptic] (c : G → X E)
+theorem two_division_field_detects (E : Affine K) [E.IsElliptic] (c : G K → X E)
     (tors : ∀ g, (2 : ℕ) • c g=0) (mul : ∀ g h, c (g*h)=c g+(X E).ρ g (c h))
-    (vanish : ∀ g : G, (∀ P : X E, (2 : ℕ) • P=0 → (X E).ρ g P=P) → c g=0) :
+    (vanish : ∀ g : G K, (∀ P : X E, (2 : ℕ) • P=0 → (X E).ρ g P=P) → c g=0) :
     ∃ P : X E, (2 : ℕ) • P=0 ∧ ∀ g, c g=(X E).ρ g P-P := by
   let e := (label_two_torsion E).some
   let v (i : Fin 3) : T E := (e i).val
@@ -55,7 +56,7 @@ theorem two_division_field_detects (E : Affine ℚ) [E.IsElliptic] (c : G → X 
     by_cases h : x=0
     · exact Or.inl h
     · exact Or.inr ⟨e.symm ⟨x,h⟩,(congrArg Subtype.val (e.apply_symm_apply ⟨x,h⟩)).symm⟩
-  let act (g : G) : T E →+ T E :=
+  let act (g : G K) : T E →+ T E :=
     ((((X E).ρ g).toLinearMap.toAddMonoidHom).comp (T E).subtype).codRestrict _ (fun P => by
       change (2 : ℕ) • (X E).ρ g P.val=0
       rw [← map_nsmul,show (2 : ℕ) • P.val=0 from P.property,map_zero])
@@ -66,12 +67,12 @@ theorem two_division_field_detects (E : Affine ℚ) [E.IsElliptic] (c : G → X 
     intro a b h
     have F (P : T E) : act g⁻¹ (act g P)=P := by rw [← ac,inv_mul_cancel,a1]
     exact (F _).symm.trans ((congrArg (act g⁻¹) h).trans (F _))
-  let idx (g : G) (i : Fin 3) := e.symm ⟨act g (v i),fun h =>
+  let idx (g : G K) (i : Fin 3) := e.symm ⟨act g (v i),fun h =>
     (e i).property (ai g (h.trans (map_zero _).symm))⟩
   have ev (g i) : v (idx g i) = act g (v i) := congrArg Subtype.val (e.apply_symm_apply _)
-  let p (g : G) : Equiv.Perm (Fin 3) := Equiv.ofBijective (idx g) (Finite.injective_iff_bijective.mp
+  let p (g : G K) : Equiv.Perm (Fin 3) := Equiv.ofBijective (idx g) (Finite.injective_iff_bijective.mp
     (fun i j h => vi (ai g ((ev g i).symm.trans ((congrArg v h).trans (ev g j))))))
-  let L : G →* Equiv.Perm (Fin 3) :=
+  let L : G K →* Equiv.Perm (Fin 3) :=
     { toFun := p
       map_one' := Equiv.ext fun i => vi ((ev 1 i).trans (a1 _))
       map_mul' := fun g h => Equiv.ext fun i => vi ((ev (g*h) i).trans
@@ -87,7 +88,7 @@ theorem two_division_field_detects (E : Affine ℚ) [E.IsElliptic] (c : G → X 
       · rw [z,← ev]; exact congrArg v (congrArg (fun t : Equiv.Perm (Fin 3) => t i) h)
     exact congrArg Subtype.val id
   have : Finite (T E) := Set.finite_coe_iff.mpr (by
-    obtain ⟨u,v,w,he⟩ := exists_twoDivRoots E (A := AlgebraicClosure ℚ) two_ne_zero
+    obtain ⟨u,v,w,he⟩ := exists_twoDivRoots E (A := AlgebraicClosure K) two_ne_zero
     exact finite_two_torsion he two_ne_zero)
   obtain ⟨Q,hQ⟩ := two_torsion_inflation
     (fun P : T E => Subtype.ext ((two_nsmul P.val).symm.trans P.property)) v vi cover L act

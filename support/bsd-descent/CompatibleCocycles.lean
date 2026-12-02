@@ -5,10 +5,9 @@ namespace DyadicDescent
 open ContinuousCohomology WeierstrassCurve.Affine
 open scoped Classical
 
-variable (E : WeierstrassCurve.Affine ℚ)
+variable {K : Type} [Field K] [NumberField K] (E : WeierstrassCurve.Affine K)
 private noncomputable abbrev X := E.galoisRepresentation
 private noncomputable abbrev Z := cocycles (X E) 1
-private abbrev G := Field.absoluteGaloisGroup ℚ
 
 /-- Correct a representative of a half-class without changing its class, so that
 doubling agrees with the prescribed cocycle pointwise. -/
