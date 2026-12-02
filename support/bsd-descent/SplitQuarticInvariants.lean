@@ -24,5 +24,21 @@ theorem split_quartic_invariants {K : Type*} [Field K] (a B r d u x : K)
   refine ⟨fun s t => by dsimp [h,A,L,C,M,E]; ring,?_,?_,?_⟩ <;>
     dsimp [I,J,h,A,L,C,M,E] <;> rw [ha] <;> ring
 
+/-- The short equation from the normalized quartic invariants, written in the
+coordinates of the isogenous curve. The coordinate scales are units in characteristic zero. -/
+theorem split_quartic_short_equation {K : Type*} [Field K] [CharZero K] (a B x y : K) :
+    let I := 16*(a^2+12*B^2)
+    let J := -128*a*(a^2-36*B^2)
+    let X := 36*x-24*a
+    let Y := 216*y
+    (Y^2=X^3-27*I*X-27*J) ↔ y^2=x^3-2*a*x^2+(a^2-4*B^2)*x := by
+  dsimp only
+  constructor
+  · intro eq
+    linear_combination eq / 46656
+  · intro eq
+    linear_combination 46656*eq
+
 end DyadicDescent
 #print axioms DyadicDescent.split_quartic_invariants
+#print axioms DyadicDescent.split_quartic_short_equation
