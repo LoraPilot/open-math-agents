@@ -1,17 +1,14 @@
 import CubicFixedTowerDescent
 import CubicTowerGrowth
+import KernelLift
 
+/-! A cyclic cubic tower either descends to ℚ or forces quadratic growth in divisible torsion. -/
 namespace DyadicDescent
 open WeierstrassCurve
 
 theorem cubic_tower_rational_or_rank_two (E : Affine ℚ)
     (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [NumberField L] [normal : L.fixingSubgroup.Normal]
-    [FiniteDimensional ℚ L] (degree : Module.finrank ℚ L = 3)
-    (e : AlgebraicClosure ℚ ≃ₐ[L] AlgebraicClosure L)
-    (σ : L ≃ₐ[ℚ] L) (nonid : σ ≠ 1) (period : ∀ x, σ (σ (σ x)) = x)
-    [DistribMulAction (Field.absoluteGaloisGroup ℚ) E.galoisRepresentation]
-    [ContinuousSMul (Field.absoluteGaloisGroup ℚ) E.galoisRepresentation]
-    (act : ∀ (g : Field.absoluteGaloisGroup ℚ) (P : E.galoisRepresentation), g • P = E.galoisRepresentation.ρ g P) :
+    [FiniteDimensional ℚ L] (degree : Module.finrank ℚ L = 3) :
     let D := E.baseChange L
     ∀ S : ℕ → D.tateShafarevich, S 0 ≠ 0 → 2 • S 0 = 0 →
       (∀ n, S n = 2 • S (n+1)) →
@@ -20,7 +17,19 @@ theorem cubic_tower_rational_or_rank_two (E : Affine ℚ)
                Nonempty ((Fin d × Fin d) ↪ {x : D.tateShafarevich //
                  d • x = 0 ∧ ∀ k : ℕ, ∃ y : D.tateShafarevich, (2^k : ℕ) • y = x}) := by
   intro D S nz two halves
-  obtain ⟨T,periodT,descend⟩ := cubic_fixed_tower_descent E L degree e σ nonid period act
+  let e := intermediateClosureEquiv L
+  let A := E.galoisRepresentation
+  let : DistribMulAction (Field.absoluteGaloisGroup ℚ) A :=
+    { smul := fun g x => A.ρ g x
+      one_smul := fun x => by change A.ρ (1 : Field.absoluteGaloisGroup ℚ) x = x; rw [map_one]; rfl
+      mul_smul := fun g h x => congrArg (fun m : A →L[ℤ] A => m x) (map_mul A.ρ g h)
+      smul_zero := fun g => map_zero (A.ρ g)
+      smul_add := fun g => map_add (A.ρ g) }
+  let : DiscreteTopology A := ⟨rfl⟩
+  let : ContinuousSMul (Field.absoluteGaloisGroup ℚ) A :=
+    ⟨continuous_prod_of_discrete_right.mpr (fun x => IsogenyFiber.orbit_continuous E x)⟩
+  obtain ⟨σ, nonid, period⟩ := @cubic_generator_of_degree L normal _ degree
+  obtain ⟨T,periodT,descend⟩ := cubic_fixed_tower_descent E L degree e σ nonid period (fun _ _ => rfl)
   obtain ⟨U,un,ut,step,fixed | trace⟩ :=
     cubic_trace_tower T periodT S nz two (fun n => (halves n).symm)
   · exact Or.inl (descend U un ut (fun n => (step n).symm) (fixed 0))

@@ -39,6 +39,13 @@ theorem cubic_generator_of_degree (L : IntermediateField ℚ (AlgebraicClosure �
   have period (x : L) : σ (σ (σ x)) = x := congrArg (fun f : L ≃ₐ[ℚ] L => f x) cube
   exact ⟨σ, nonid, period⟩
 
+noncomputable def intermediateClosureEquiv (L : IntermediateField ℚ (AlgebraicClosure ℚ)) :
+    AlgebraicClosure ℚ ≃ₐ[L] AlgebraicClosure L := by
+  letI : IsAlgClosure L (AlgebraicClosure ℚ) :=
+    { isAlgClosed := inferInstance
+      isAlgebraic := Algebra.IsAlgebraic.tower_top (K := ℚ) L }
+  exact IsAlgClosure.equiv L _ _
+
 end DyadicDescent
 #print axioms DyadicDescent.cubic_transfer_generator
 #print axioms DyadicDescent.cubic_generator_of_degree
