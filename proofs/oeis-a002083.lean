@@ -30,20 +30,14 @@ private theorem ad (n : ℕ) : a (n+2) = u (n+1) - u n := by
       cases n with
       | zero => norm_num [a, u]
       | succ n =>
-        change a (n+4) = u (n+3) - u (n+2)
-        rw [show n+4 = (n+1)+3 by omega, an (n+1),
-          show n+3 = (n+1)+2 by omega, un (n+1)]
-        have hprev : a (n+3) = u (n+2) - u (n+1) := ih (n+1) (by omega)
-        rw [hprev]
-        rw [show n+1+1 = n+2 by omega]
-        have hd : u (n+2) = 2 * u (n+1) - u (n/2) := un n
-        by_cases he : ((n+1)+2)%2 = 0
-        · have ha : ((n+1)+2)/2 = n/2+2 := by omega
-          have hb : (n+1)/2 = n/2+1 := by omega
-          rw [if_pos he, ha, hb, ih (n/2) (by omega)]
+        change a ((n+1)+3) = u ((n+1)+2) - u (n+2)
+        rw [an (n+1), un (n+1), ih (n+1) (by omega)]
+        have hd := un n
+        split
+        · rw [show ((n+1)+2)/2 = n/2+2 by omega, ih (n/2) (by omega),
+            show (n+1)/2 = n/2+1 by omega]
           omega
-        · have hb : (n+1)/2 = n/2 := by omega
-          rw [if_neg he, hb]
+        · rw [show (n+1)/2 = n/2 by omega]
           omega
 
 private theorem um : Monotone u := by
@@ -86,12 +80,10 @@ private theorem nl :
 
 private theorem sd (n : ℕ) :
     (a (n+3) : ℝ) / (2 : ℝ) ^ ((n+3)-3) = 4 * normalizedU (n+1) - 2 * normalizedU n := by
-  rw [show n+3 = (n+1)+2 by omega, ad (n+1), Int.cast_sub]
+  rw [ad (n+1), Int.cast_sub, Nat.add_sub_cancel]
   unfold normalizedU
-  rw [show n+1+2-3 = n by omega, pow_succ (2 : ℝ) (n+1), pow_succ (2 : ℝ) n]
-  have hn : (2 : ℝ)^n ≠ 0 := by positivity
-  field_simp
-  ring
+  rw [pow_succ (2 : ℝ) (n+1), pow_succ (2 : ℝ) n]
+  field_simp (disch := positivity) <;> ring
 
 end OMA.S_oeis_a002083
 
